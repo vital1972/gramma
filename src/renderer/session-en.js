@@ -14,7 +14,8 @@
   let pen = data.pen;
   let profile = data.profile;
   let adapt = AD.ensure(data.adapt, 'en');
-  const L = () => AD.levelOf('en', adapt.level);
+  const diff = Number(cfg.difficulty) || 1;
+  const L = () => AD.levelOf('en', AD.effectiveLevel(adapt, 'en', diff));
   const minSec = cfg.sessionMinSec || 120;
   const maxSec = cfg.sessionMaxSec || 180;
   const plan = EN.planSession(bank, pen, { now: data.now, newWords: cfg.newWords, maxWords: L().review });

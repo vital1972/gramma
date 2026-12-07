@@ -331,12 +331,18 @@ function sessionWindow() {
 }
 
 function adaptSummary() {
+  const d = store.settings.difficulty;
+  const band = adaptive.tune(d);
   const out = {};
   ['ru', 'en'].forEach((k) => {
     const a = adaptState(k);
+    const level = adaptive.effectiveLevel(a, k, d);
     const acc = adaptive.accuracy(a);
-    out[k] = { level: a.level, max: adaptive.maxLevel(k), label: adaptive.levelOf(k, a.level).label, acc: acc == null ? null : Math.round(acc * 100), answers: Math.min(a.items.length, adaptive.WINDOW) };
+    out[k] = { level, base: a.level, max: adaptive.maxLevel(k), label: adaptive.levelOf(k, level).label, acc: acc == null ? null : Math.round(acc * 100), answers: Math.min(a.items.length, adaptive.WINDOW) };
   });
+  out.difficulty = band.difficulty;
+  out.shift = band.levelShift;
+  out.target = { lo: Math.round(band.lo * 100), hi: Math.round(band.hi * 100) };
   return out;
 }
 
@@ -357,7 +363,7 @@ function registerIpc() {
     content,
     profile: publicProfile(),
     adapt: adaptState('ru'),
-    settings: Object.assign(sessionWindow(), { vacationPrice: store.settings.vacationPrice, childName: store.settings.childName, vacationsLeftToday: Math.max(0, store.settings.vacationsPerDay - store.vacationsToday()) }),
+    settings: Object.assign(sessionWindow(), { difficulty: store.settings.difficulty, vacationPrice: store.settings.vacationPrice, childName: store.settings.childName, vacationsLeftToday: Math.max(0, store.settings.vacationsPerDay - store.vacationsToday()) }),
   }));
   // Ответы и время шага: { subject, items: [0..1], key: 'ru:case', sec }. Возвращает { state, change }.
   ipcMain.handle('adapt:report', (_e, r) => {
@@ -365,7 +371,7 @@ function registerIpc() {
     const p = store.profile;
     let a = adaptState(subject);
     const items = Array.isArray(r.items) ? r.items.slice(0, 50) : [];
-    const res = adaptive.record(a, subject, items, Date.now());
+    const res = adaptive.record(a, subject, items, Date.now(), store.settings.difficulty);
     a = res.state;
     if (r.key && /^(ru|en):[\w+]+$/.test(r.key) && Number(r.sec) > 0) a = adaptive.noteTime(a, r.key, r.sec);
     p.adapt[subject] = a;
@@ -409,7 +415,7 @@ function registerIpc() {
     adapt: adaptState('en'),
     now: Date.now(),
     settings: {
-      ...sessionWindow(), newWords: store.settings.enNewWords, speechRate: store.settings.speechRate, voiceOn: store.settings.voiceOn,
+      ...sessionWindow(), difficulty: store.settings.difficulty, newWords: store.settings.enNewWords, speechRate: store.settings.speechRate, voiceOn: store.settings.voiceOn,
       vacationPrice: store.settings.vacationPrice, childName: store.settings.childName,
       vacationsLeftToday: Math.max(0, store.settings.vacationsPerDay - store.vacationsToday()),
     },

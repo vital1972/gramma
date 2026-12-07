@@ -122,7 +122,7 @@
     return rules[rules.length - 1];
   }
 
-  // Записка для адаптивного занятия. kind: 'drill' | 'case' | 'case+drill' | 'case+case'.
+  // Записка для адаптивного занятия. kind: 'drill' | 'case' | 'case+drill' | 'drill+drill+drill' и т. п.
   // avoid — правила коротких дел, которые уже были в этом занятии (чтобы не крутить одно правило).
   // Возвращает { title, intro, text, caseTitles, drillRules }.
   function buildTask(content, profile, kind, rnd, avoid) {
@@ -152,6 +152,11 @@
     if (!out.texts.length) {
       const c = pickCase(content, p, random);
       return { title: c.title, intro: c.intro, text: c.text, caseTitles: [c.title], drillRules: [] };
+    }
+    // Несколько коротких строк подряд — это уже не одна записка, а её обрывки.
+    if (!out.caseTitles.length && out.drillRules.length > 1) {
+      out.title = 'Обрывки записок';
+      out.intro = 'Безграмотный черкнул несколько строк.';
     }
     return { title: out.title, intro: out.intro, text: out.texts.join(out.caseTitles.length > 1 ? '\n\n' : ' '), caseTitles: out.caseTitles, drillRules: out.drillRules };
   }

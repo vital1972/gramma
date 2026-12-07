@@ -10,19 +10,24 @@
   const WINDOW = 20; // точность считается по последним ответам
   const KEEP_ITEMS = 40;
   const TASK_CAP = 12; // страховка: больше дел за занятие не даём
+  const DIFF_MIN = 0.6; // границы коэффициента сложности в настройках
+  const DIFF_MAX = 1.8;
+  const TARGET_STEP = 0.08; // на сколько сдвигается коридор точности на каждые +1 к коэффициенту
 
   // Уровни русского. parts — из чего собрана записка: короткое дело (drill, 2 ошибки на одно правило)
   // или обычное дело (case, 3 ошибки на разные правила). showCount — говорить, сколько ошибок.
   // showRules — подсказывать, на какие правила ошибки. freeHint — лупа без штрафа.
+  // short — что дать, если полное задание не влезает в занятие: та же трудность, но короче.
   const RU_LEVELS = [
     null,
     { parts: ['drill'], showCount: true, showRules: true, freeHint: true, label: 'короткая записка, правило подсказано' },
     { parts: ['drill'], showCount: true, showRules: false, freeHint: false, label: 'короткая записка' },
     { parts: ['case'], showCount: true, showRules: true, freeHint: false, label: 'записка, правила подсказаны' },
     { parts: ['case'], showCount: true, showRules: false, freeHint: false, label: 'записка на 3 ошибки' },
-    { parts: ['case', 'drill'], showCount: true, showRules: false, freeHint: false, label: 'длинная записка на 5 ошибок' },
-    { parts: ['case', 'drill'], showCount: false, showRules: false, freeHint: false, label: 'длинная записка, число ошибок не сказано' },
-    { parts: ['case', 'case'], showCount: false, showRules: false, freeHint: false, label: 'две записки, 6 ошибок, число не сказано' },
+    { parts: ['case', 'drill'], showCount: true, showRules: false, freeHint: false, short: 'case', label: 'длинная записка на 5 ошибок' },
+    { parts: ['case', 'drill'], showCount: false, showRules: false, freeHint: false, short: 'case', label: 'длинная записка, число ошибок не сказано' },
+    { parts: ['drill', 'drill', 'drill'], showCount: false, showRules: false, freeHint: false, short: 'drill+drill', label: 'три коротких обрывка, 6 ошибок, число не сказано' },
+    { parts: ['drill', 'drill', 'drill', 'drill'], showCount: false, showRules: false, freeHint: false, short: 'drill+drill+drill', label: 'четыре коротких обрывка, 8 ошибок, число не сказано' },
   ];
 
   // Уровни английского. pics — картинок на выбор в радиоперехвате; alts — сколько ложных вариантов
@@ -41,9 +46,36 @@
   const LEVELS = { ru: RU_LEVELS, en: EN_LEVELS };
   const maxLevel = (subject) => LEVELS[subject].length - 1;
 
+  // Коэффициент сложности из настроек: 1 — как раньше, больше — сложнее. Он двигает уровень
+  // (сразу, без ожидания шести ответов) и опускает коридор точности, чтобы программа не
+  // упрощала задания слишком охотно. Меньше 1 — наоборот, мягче.
+  function normDifficulty(value) {
+    const d = Number(value);
+    return Math.min(DIFF_MAX, Math.max(DIFF_MIN, Number.isFinite(d) && d > 0 ? d : 1));
+  }
+
+  function tune(difficulty) {
+    const d = normDifficulty(difficulty);
+    const q = d - 1;
+    return {
+      difficulty: d,
+      levelShift: Math.max(-2, Math.min(2, Math.round(q * 3))),
+      lo: Math.min(0.9, Math.max(0.6, TARGET_LO - q * TARGET_STEP)),
+      hi: Math.min(0.95, Math.max(0.7, TARGET_HI - q * TARGET_STEP)),
+    };
+  }
+
+  // Уровень с учётом коэффициента: именно его видит ребёнок и по нему собирается задание.
+  // В профиле хранится базовый уровень, поэтому коэффициент можно менять в любой момент.
+  function effectiveLevel(state, subject, difficulty) {
+    const base = Math.min(maxLevel(subject), Math.max(1, Math.round(Number(state && state.level) || START[subject] || 3)));
+    return Math.min(maxLevel(subject), Math.max(1, base + tune(difficulty).levelShift));
+  }
+
   // Сколько секунд в среднем занимает шаг, пока своих замеров нет.
   const DEFAULT_SEC = {
-    'ru:drill': 40, 'ru:case': 70, 'ru:case+drill': 100, 'ru:case+case': 130, 'ru:review': 35,
+    'ru:drill': 40, 'ru:case': 70, 'ru:case+drill': 100, 'ru:drill+drill': 55,
+    'ru:drill+drill+drill': 75, 'ru:drill+drill+drill+drill': 95, 'ru:review': 35,
     'en:word': 9, 'en:phonics': 20, 'en:intercept': 60, 'en:note': 45, 'en:drill': 40, 'en:review': 30,
   };
 
@@ -72,16 +104,17 @@
 
   // Записать ответы (1 — верно, 0 — ошибка, 0.5 — наполовину) и, если набралось достаточно
   // ответов на текущем уровне, сдвинуть уровень. Возвращает { state, change: -1 | 0 | 1 }.
-  function record(stateIn, subject, items, now) {
+  function record(stateIn, subject, items, now, difficulty) {
     const s = ensure(JSON.parse(JSON.stringify(stateIn || {})), subject);
+    const band = tune(difficulty);
     const clean = (items || []).map(Number).filter((x) => Number.isFinite(x)).map((x) => Math.min(1, Math.max(0, x)));
     s.items = s.items.concat(clean).slice(-KEEP_ITEMS);
     s.since += clean.length;
     let change = 0;
     if (s.since >= MIN_ITEMS) {
       const acc = mean(s.items.slice(-Math.min(s.since, WINDOW)));
-      if (acc > TARGET_HI && s.level < maxLevel(subject)) change = 1;
-      else if (acc < TARGET_LO && s.level > 1) change = -1;
+      if (acc > band.hi && s.level < maxLevel(subject)) change = 1;
+      else if (acc < band.lo && s.level > 1) change = -1;
       if (change) {
         s.level += change;
         s.since = 0;
@@ -113,19 +146,23 @@
     return elapsed + est <= maxSec;
   }
 
-  // Какое русское задание дать следующим. Если по уровню задание не успеет уложиться в верхнюю
-  // границу, а короткое успеет, даём короткое. null — занятие пора заканчивать.
-  function nextRuKind(state, { elapsed, minSec, maxSec, tasks }) {
-    const kind = levelOf('ru', state.level).parts.join('+');
+  // Какое русское задание дать следующим. Сначала полное задание текущего уровня; если оно
+  // не влезает — его короткая версия (short), и только в крайнем случае одна короткая записка.
+  // null — занятие пора заканчивать.
+  function nextRuKind(state, { elapsed, minSec, maxSec, tasks, difficulty }) {
+    const level = levelOf('ru', effectiveLevel(state, 'ru', difficulty));
+    const kind = level.parts.join('+');
+    const short = level.short && level.short !== kind ? level.short : (kind !== 'drill' ? 'drill' : null);
     // После дела с промахами идёт разбор правила: закладываем его с вероятностью промаха.
     const acc = accuracy(state);
     const pad = (1 - (acc == null ? 0.8 : acc)) * estTime(state, 'ru:review') * 2;
     const est = estTime(state, 'ru:' + kind) + pad;
     if (shouldContinue({ elapsed, est, minSec, maxSec, tasks })) {
       // До нижней границы далеко, но длинное задание сильно перевалит за верхнюю: берём короткое.
-      if (elapsed + est > maxSec + 20 && kind !== 'drill') return 'drill';
+      if (elapsed + est > maxSec + 20 && kind !== 'drill') return short || 'drill';
       return kind;
     }
+    if (short && shouldContinue({ elapsed, est: estTime(state, 'ru:' + short), minSec, maxSec, tasks })) return short;
     if (kind !== 'drill' && shouldContinue({ elapsed, est: estTime(state, 'ru:drill'), minSec, maxSec, tasks })) return 'drill';
     return null;
   }
@@ -137,8 +174,8 @@
   }
 
   const api = {
-    RU_LEVELS, EN_LEVELS, START, TARGET_LO, TARGET_HI, MIN_ITEMS, WINDOW, TASK_CAP, DEFAULT_SEC,
-    ensure, levelOf, maxLevel, accuracy, record, noteTime, estTime, shouldContinue, nextRuKind, stripCount,
+    RU_LEVELS, EN_LEVELS, START, TARGET_LO, TARGET_HI, MIN_ITEMS, WINDOW, TASK_CAP, DEFAULT_SEC, DIFF_MIN, DIFF_MAX,
+    ensure, levelOf, maxLevel, accuracy, tune, effectiveLevel, record, noteTime, estTime, shouldContinue, nextRuKind, stripCount,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OshibkinAdaptive = api;

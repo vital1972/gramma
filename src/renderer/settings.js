@@ -4,7 +4,7 @@
   const api = window.oshibkin;
   const core = window.OshibkinCore;
   const $ = (id) => document.getElementById(id);
-  const NUM = ['intervalMin', 'sessionMinMin', 'sessionMaxMin', 'warnSec', 'postponeSec', 'postponeLimit', 'idleStartSec', 'maxWaitPauseSec', 'vacationPrice', 'vacationsPerDay',
+  const NUM = ['intervalMin', 'sessionMinMin', 'sessionMaxMin', 'difficulty', 'warnSec', 'postponeSec', 'postponeLimit', 'idleStartSec', 'maxWaitPauseSec', 'vacationPrice', 'vacationsPerDay',
     'ratioRu', 'ratioEn', 'weekendRatioRu', 'weekendRatioEn', 'enNewWords', 'speechRate'];
   const TEXT = ['childName', 'quietFrom', 'quietTo', 'reportChannel', 'telegramToken', 'telegramChatId', 'vkToken', 'vkPeerId', 'maxToken', 'maxUserId', 'dailyReportAt', 'subjectMode', 'firstSubject'];
   const BOOL = ['reportEachSession', 'autostart', 'voiceOn'];
@@ -139,6 +139,14 @@
       d.lastChild.textContent = `${x.label} · ${x.acc == null ? 'ответов пока нет' : `верно ${x.acc} % из последних ${x.answers} ответов`}`;
       $('adaptStats').append(d);
     });
+    const note = $('diffNote');
+    if (note) {
+      const shift = Number(a.shift) || 0;
+      const target = a.target || { lo: 75, hi: 85 };
+      const diff = a.difficulty == null ? 1 : a.difficulty;
+      const move = shift > 0 ? `уровень выше на ${shift}` : shift < 0 ? `уровень ниже на ${-shift}` : 'уровень без сдвига';
+      note.textContent = `Коэффициент ${String(diff).replace('.', ',')}: ${move}, целевая точность ${target.lo}–${target.hi} %.`;
+    }
   }
 
   function englishReport() {
@@ -188,6 +196,12 @@
   async function save() {
     const patch = collect();
     state.settings = await api.invoke('settings:save', patch);
+    // Коэффициент влияет на подписи в блоке «Сложность» — обновляем их сразу после сохранения.
+    try {
+      const st = await api.invoke('settings:state');
+      state.adapt = st.adapt;
+      adaptReport();
+    } catch (_) { /* подписи обновятся при следующем открытии окна */ }
     return state.settings;
   }
 

@@ -15,6 +15,7 @@
   let adapt = AD.ensure(data.adapt, 'ru');
   const minSec = cfg.sessionMinSec || 120;
   const maxSec = cfg.sessionMaxSec || 180;
+  const diff = Number(cfg.difficulty) || 1;
   const elapsed = () => (Date.now() - S.started) / 1000;
   // Ответы и время шага уходят в main-процесс: там уровень сохраняется между занятиями.
   async function report(items, key, sec) {
@@ -41,7 +42,7 @@
   // task: { title, intro, text, kind, caseTitles, drillRules, remedial }
   function showIntro(task) {
     S.n++;
-    const L = AD.levelOf('ru', adapt.level);
+    const L = AD.levelOf('ru', AD.effectiveLevel(adapt, 'ru', diff));
     const up = S.levelUp ? '<div class="det"><div class="ava">Д.О.</div><div class="say">Ты щёлкаешь улики как орешки. Начальство даёт дела посложнее!</div></div>' : '';
     S.levelUp = false;
     card(`
@@ -268,7 +269,7 @@
         }
       }
     }
-    const kind = AD.nextRuKind(adapt, { elapsed: t, minSec, maxSec, tasks: S.n });
+    const kind = AD.nextRuKind(adapt, { elapsed: t, minSec, maxSec, tasks: S.n, difficulty: diff });
     if (!kind) return showResult(!S.missedRules.length);
     const task = core.buildTask(data.content, profile, kind, null, S.drilled);
     S.drilled = S.drilled.concat(task.drillRules);

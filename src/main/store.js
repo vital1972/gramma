@@ -17,6 +17,7 @@ const SETTINGS_DEFAULTS = {
   maxTasks: 3, // устарело: объём занятия теперь подбирается по времени
   sessionMinMin: 2, // занятие длится от … минут
   sessionMaxMin: 3, // … до … минут
+  difficulty: 1, // коэффициент сложности: 1 — как раньше, больше — сложнее и короче задания
   // Предметы: 'mix' — чередовать, 'ru' — только русский, 'en' — только английский.
   subjectMode: 'mix',
   ratioRu: 2,
@@ -114,6 +115,8 @@ class Store {
     clamp('maxTasks', 1, 5);
     clamp('sessionMinMin', 1, 10, false);
     clamp('sessionMaxMin', 1, 15, false);
+    clamp('difficulty', 0.6, 1.8, false);
+    if (clean.difficulty != null) clean.difficulty = Math.round(clean.difficulty * 10) / 10;
     clamp('enMaxTasks', 1, 5);
     clamp('enNewWords', 0, 4);
     clamp('ratioRu', 0, 5);

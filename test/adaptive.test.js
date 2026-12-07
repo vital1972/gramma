@@ -51,11 +51,13 @@ test('занятие длится от нижней до верхней гран
   assert.ok(!AD.shouldContinue({ elapsed: 50, est: 10, ...w, tasks: AD.TASK_CAP }));
 });
 
-test('если записка уровня не влезает, даём короткое дело', () => {
+test('если полное задание не влезает, даём его короткую версию', () => {
   const s = AD.ensure({ level: 7 }, 'ru');
-  assert.strictEqual(AD.nextRuKind(s, { elapsed: 10, minSec: 120, maxSec: 180, tasks: 0 }), 'case+case');
-  assert.strictEqual(AD.nextRuKind(s, { elapsed: 125, minSec: 120, maxSec: 180, tasks: 2 }), 'drill');
+  assert.strictEqual(AD.nextRuKind(s, { elapsed: 10, minSec: 120, maxSec: 180, tasks: 0 }), 'drill+drill+drill');
+  assert.strictEqual(AD.nextRuKind(s, { elapsed: 125, minSec: 120, maxSec: 180, tasks: 2 }), 'drill+drill');
   assert.strictEqual(AD.nextRuKind(s, { elapsed: 170, minSec: 120, maxSec: 180, tasks: 2 }), null);
+  const five = AD.ensure({ level: 5 }, 'ru');
+  assert.strictEqual(AD.nextRuKind(five, { elapsed: 100, minSec: 120, maxSec: 180, tasks: 1 }), 'case');
 });
 
 test('вступление без числа ошибок', () => {
@@ -76,7 +78,32 @@ test('записки всех уровней собираются из банк�
   assert.notStrictEqual(two.caseTitles[0], two.caseTitles[1]);
 });
 
-// Симуляция: ребёнок, у которого вероятность ответить верно падает с уровнем.
+test('коэффициент сложности сдвигает уровень и коридор точности', () => {
+  assert.strictEqual(AD.tune(1).levelShift, 0);
+  assert.strictEqual(AD.tune(1.5).levelShift, 2);
+  assert.strictEqual(AD.tune(0.6).levelShift, -1);
+  const s = AD.ensure({ level: 4 }, 'ru');
+  assert.strictEqual(AD.effectiveLevel(s, 'ru', 1), 4);
+  assert.strictEqual(AD.effectiveLevel(s, 'ru', 1.5), 6);
+  assert.strictEqual(AD.effectiveLevel(s, 'ru', 99), 6);
+  assert.strictEqual(AD.effectiveLevel(AD.ensure({ level: 8 }, 'ru'), 'ru', 1.8), AD.maxLevel('ru'));
+  // 6 из 7 — это 86 %: при 1,0 уровень растёт, при 0,6 ещё остаётся в коридоре.
+  assert.strictEqual(AD.record({ level: 4 }, 'ru', [1, 1, 1, 1, 1, 1, 0], 0, 1).change, 1);
+  assert.strictEqual(AD.record({ level: 4 }, 'ru', [1, 1, 1, 1, 1, 1, 0], 0, 0.6).change, 0);
+  // 5 из 6 — 83 %: при 1,5 верхняя граница ниже, и уровень растёт.
+  assert.strictEqual(AD.record({ level: 4 }, 'ru', [1, 1, 1, 1, 1, 0], 0, 1).change, 0);
+  assert.strictEqual(AD.record({ level: 4 }, 'ru', [1, 1, 1, 1, 1, 0], 0, 1.5).change, 1);
+});
+
+test('верхние уровни короткие, но плотные: 6–8 ошибок в нескольких строках', () => {
+  assert.deepStrictEqual(AD.levelOf('ru', 7).parts, ['drill', 'drill', 'drill']);
+  assert.deepStrictEqual(AD.levelOf('ru', 8).parts, ['drill', 'drill', 'drill', 'drill']);
+  const t = core.buildTask(content, { stats: {}, seenCases: [], drillIndex: {} }, 'drill+drill+drill', () => 0.3);
+  assert.strictEqual(core.errorsOf(t.text).length, 6);
+  assert.strictEqual(t.caseTitles.length, 0);
+  assert.strictEqual(t.drillRules.length, 3);
+  assert.strictEqual(t.title, 'Обрывки записок');
+});
 // Уровень должен сам прийти туда, где точность в коридоре 75–85 %.
 test('симуляция: точность сходится к коридору 75–85 %', () => {
   let seed = 7;
