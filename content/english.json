@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "note": "Английский для Детектива Ошибкина: главы по модулям Spotlight 4. Разметка ошибки: {неправильно|правильно:правило:ложный_вариант}. Увеличивайте version при каждом изменении.",
  "chapters": [
   {
@@ -25,8 +25,93 @@
     "bus",
     "clock",
     "letter",
-    "night"
-   ]
+    "night",
+    "teacher",
+    "driver",
+    "chef",
+    "farmer",
+    "builder",
+    "singer",
+    "dancer",
+    "actor",
+    "artist",
+    "writer",
+    "dentist",
+    "waiter",
+    "seller",
+    "guard",
+    "clown",
+    "king",
+    "queen",
+    "soldier",
+    "sailor",
+    "astronaut",
+    "scientist",
+    "engineer",
+    "programmer",
+    "musician",
+    "photographer",
+    "mechanic",
+    "shop",
+    "market",
+    "bank",
+    "cinema",
+    "theatre",
+    "station",
+    "airport",
+    "port",
+    "bridge",
+    "street",
+    "road",
+    "city",
+    "town",
+    "village",
+    "factory",
+    "office",
+    "university",
+    "restaurant",
+    "supermarket",
+    "hotel",
+    "garage",
+    "garden",
+    "playground",
+    "stadium",
+    "gym",
+    "castle",
+    "tower",
+    "fountain",
+    "bus stop",
+    "railway",
+    "taxi",
+    "car",
+    "train",
+    "plane",
+    "ship",
+    "boat",
+    "metro",
+    "truck",
+    "helicopter",
+    "get up",
+    "wash",
+    "brush teeth",
+    "get dressed",
+    "have a shower",
+    "do homework",
+    "watch tv",
+    "go to bed",
+    "go to work",
+    "come home",
+    "always",
+    "usually",
+    "often",
+    "sometimes",
+    "never",
+    "early",
+    "late",
+    "morning",
+    "evening"
+   ],
+   "goalWords": 24
   },
   {
    "id": "newyork",
@@ -51,8 +136,93 @@
     "chocolate",
     "lemon",
     "ice cream",
-    "sweets"
-   ]
+    "sweets",
+    "potato",
+    "carrot",
+    "cucumber",
+    "onion",
+    "garlic",
+    "cabbage",
+    "pumpkin",
+    "corn",
+    "peas",
+    "pepper",
+    "mushroom",
+    "strawberry",
+    "cherry",
+    "grape",
+    "pear",
+    "peach",
+    "orange",
+    "watermelon",
+    "melon",
+    "pineapple",
+    "coconut",
+    "kiwi",
+    "mango",
+    "nut",
+    "bean",
+    "berry",
+    "salad",
+    "olive",
+    "avocado",
+    "soup",
+    "sandwich",
+    "burger",
+    "fries",
+    "hot dog",
+    "pasta",
+    "rice",
+    "porridge",
+    "pancake",
+    "pie",
+    "biscuit",
+    "honey",
+    "jam",
+    "butter",
+    "salt",
+    "flour",
+    "yoghurt",
+    "noodles",
+    "dumpling",
+    "croissant",
+    "pretzel",
+    "popcorn",
+    "taco",
+    "burrito",
+    "kebab",
+    "dessert",
+    "candy",
+    "sausage",
+    "chicken",
+    "tea",
+    "coffee",
+    "water",
+    "cola",
+    "lemonade",
+    "milkshake",
+    "breakfast",
+    "lunch",
+    "dinner",
+    "picnic",
+    "tasty",
+    "plate",
+    "cup",
+    "glass",
+    "fork",
+    "knife",
+    "spoon",
+    "bottle",
+    "pan",
+    "pot",
+    "tray",
+    "napkin",
+    "menu",
+    "ice",
+    "muffin",
+    "doughnut"
+   ],
+   "goalWords": 24
   },
   {
    "id": "sydney",
@@ -77,8 +247,93 @@
     "jump",
     "run",
     "sleep",
-    "eat"
-   ]
+    "eat",
+    "bear",
+    "wolf",
+    "fox",
+    "rabbit",
+    "mouse",
+    "squirrel",
+    "hedgehog",
+    "deer",
+    "horse",
+    "cow",
+    "pig",
+    "sheep",
+    "goat",
+    "duck",
+    "goose",
+    "turkey",
+    "rooster",
+    "camel",
+    "zebra",
+    "hippo",
+    "rhino",
+    "gorilla",
+    "panda",
+    "koala",
+    "sloth",
+    "otter",
+    "seal",
+    "whale",
+    "shark",
+    "octopus",
+    "crab",
+    "turtle",
+    "frog",
+    "lizard",
+    "dinosaur",
+    "butterfly",
+    "bee",
+    "ant",
+    "spider",
+    "ladybird",
+    "worm",
+    "snail",
+    "mosquito",
+    "parrot",
+    "owl",
+    "eagle",
+    "swan",
+    "peacock",
+    "flamingo",
+    "bat",
+    "animal",
+    "bird",
+    "insect",
+    "rat",
+    "donkey",
+    "puppy",
+    "kitten",
+    "feather",
+    "wing",
+    "shell",
+    "nest",
+    "sign",
+    "grass",
+    "flower",
+    "leaf",
+    "rock",
+    "pond",
+    "jungle",
+    "visit",
+    "watch",
+    "look",
+    "listen",
+    "climb",
+    "fly",
+    "walk",
+    "drink",
+    "feed",
+    "catch",
+    "hide",
+    "sing",
+    "play",
+    "photo",
+    "ticket",
+    "sit"
+   ],
+   "goalWords": 24
   },
   {
    "id": "dublin",
@@ -103,8 +358,93 @@
     "house",
     "eyes",
     "hair",
-    "key"
-   ]
+    "key",
+    "aunt",
+    "uncle",
+    "cousin",
+    "son",
+    "daughter",
+    "parents",
+    "family",
+    "wife",
+    "husband",
+    "child",
+    "children",
+    "people",
+    "man",
+    "woman",
+    "name",
+    "tall",
+    "short",
+    "young",
+    "old",
+    "strong",
+    "weak",
+    "kind",
+    "funny",
+    "clever",
+    "brave",
+    "shy",
+    "friendly",
+    "nice",
+    "beautiful",
+    "thin",
+    "curly",
+    "straight",
+    "moustache",
+    "glasses",
+    "smile",
+    "nose",
+    "mouth",
+    "ear",
+    "hand",
+    "leg",
+    "foot",
+    "finger",
+    "teeth",
+    "heart",
+    "body",
+    "tummy",
+    "hat",
+    "cap",
+    "shirt",
+    "t-shirt",
+    "dress",
+    "skirt",
+    "trousers",
+    "shorts",
+    "jacket",
+    "coat",
+    "socks",
+    "shoes",
+    "boots",
+    "scarf",
+    "gloves",
+    "kiss",
+    "candle",
+    "ring",
+    "bag",
+    "umbrella",
+    "sweater",
+    "neighbour",
+    "classmate",
+    "guest",
+    "phone",
+    "game",
+    "song",
+    "story",
+    "hug",
+    "talk",
+    "home",
+    "room",
+    "window",
+    "toy",
+    "doll",
+    "picture",
+    "mirror",
+    "comb"
+   ],
+   "goalWords": 24
   },
   {
    "id": "toronto",
@@ -129,8 +469,93 @@
     "museum",
     "zoo",
     "money",
-    "map"
-   ]
+    "map",
+    "angry",
+    "surprised",
+    "excited",
+    "bored",
+    "worried",
+    "proud",
+    "lonely",
+    "sick",
+    "cold",
+    "hot",
+    "warm",
+    "fine",
+    "glad",
+    "sorry",
+    "sleepy",
+    "nervous",
+    "love",
+    "laugh",
+    "cry",
+    "big",
+    "small",
+    "fast",
+    "slow",
+    "new",
+    "clean",
+    "dirty",
+    "good",
+    "bad",
+    "quiet",
+    "loud",
+    "dark",
+    "light",
+    "bright",
+    "hard",
+    "empty",
+    "wet",
+    "dry",
+    "heavy",
+    "silly",
+    "serious",
+    "lucky",
+    "rich",
+    "important",
+    "interesting",
+    "boring",
+    "terrible",
+    "great",
+    "amazing",
+    "excellent",
+    "difficult",
+    "polite",
+    "weather",
+    "sun",
+    "cloud",
+    "rain",
+    "snow",
+    "wind",
+    "storm",
+    "rainbow",
+    "puddle",
+    "fog",
+    "sky",
+    "moon",
+    "star",
+    "thunder",
+    "beach",
+    "sea",
+    "river",
+    "forest",
+    "mountain",
+    "island",
+    "field",
+    "cave",
+    "desert",
+    "circus",
+    "aquarium",
+    "camp",
+    "tent",
+    "bench",
+    "trip",
+    "country",
+    "world",
+    "church",
+    "rocket"
+   ],
+   "goalWords": 24
   }
  ],
  "words": {
@@ -312,7 +737,7 @@
   },
   "jump": {
    "ru": "прыгать",
-   "e": "🐸"
+   "e": "🤸"
   },
   "run": {
    "ru": "бегать",
@@ -324,7 +749,7 @@
   },
   "eat": {
    "ru": "есть, кушать",
-   "e": "🍽️"
+   "e": "🥢"
   },
   "mother": {
    "ru": "мама",
@@ -408,7 +833,7 @@
   },
   "thirsty": {
    "ru": "хочет пить",
-   "e": "🥤"
+   "e": "🧉"
   },
   "scared": {
    "ru": "испуганный",
@@ -444,7 +869,7 @@
   },
   "zoo": {
    "ru": "зоопарк",
-   "e": "🦓"
+   "e": "🎡"
   },
   "money": {
    "ru": "деньги",
@@ -453,6 +878,1686 @@
   "map": {
    "ru": "карта",
    "e": "🗺️"
+  },
+  "teacher": {
+   "ru": "учитель",
+   "e": "👩‍🏫"
+  },
+  "driver": {
+   "ru": "водитель",
+   "e": "🚘"
+  },
+  "chef": {
+   "ru": "повар",
+   "e": "👨‍🍳"
+  },
+  "farmer": {
+   "ru": "фермер",
+   "e": "🧑‍🌾"
+  },
+  "builder": {
+   "ru": "строитель",
+   "e": "👷"
+  },
+  "singer": {
+   "ru": "певец",
+   "e": "🎤"
+  },
+  "dancer": {
+   "ru": "танцор",
+   "e": "💃"
+  },
+  "actor": {
+   "ru": "актёр",
+   "e": "🎞️"
+  },
+  "artist": {
+   "ru": "художник",
+   "e": "🎨"
+  },
+  "writer": {
+   "ru": "писатель",
+   "e": "✍️"
+  },
+  "dentist": {
+   "ru": "зубной врач",
+   "e": "😬"
+  },
+  "waiter": {
+   "ru": "официант",
+   "e": "🤵"
+  },
+  "seller": {
+   "ru": "продавец",
+   "e": "🛒"
+  },
+  "guard": {
+   "ru": "охранник",
+   "e": "🛡️"
+  },
+  "clown": {
+   "ru": "клоун",
+   "e": "🤡"
+  },
+  "king": {
+   "ru": "король",
+   "e": "👑"
+  },
+  "queen": {
+   "ru": "королева",
+   "e": "👸"
+  },
+  "soldier": {
+   "ru": "солдат",
+   "e": "🪖"
+  },
+  "sailor": {
+   "ru": "моряк",
+   "e": "⚓"
+  },
+  "astronaut": {
+   "ru": "космонавт",
+   "e": "👨‍🚀"
+  },
+  "scientist": {
+   "ru": "учёный",
+   "e": "🔬"
+  },
+  "engineer": {
+   "ru": "инженер",
+   "e": "⚙️"
+  },
+  "programmer": {
+   "ru": "программист",
+   "e": "💻"
+  },
+  "musician": {
+   "ru": "музыкант",
+   "e": "🎻"
+  },
+  "photographer": {
+   "ru": "фотограф",
+   "e": "📷"
+  },
+  "mechanic": {
+   "ru": "механик",
+   "e": "🔧"
+  },
+  "shop": {
+   "ru": "магазин",
+   "e": "🏪"
+  },
+  "market": {
+   "ru": "рынок",
+   "e": "🏬"
+  },
+  "bank": {
+   "ru": "банк",
+   "e": "🏦"
+  },
+  "cinema": {
+   "ru": "кинотеатр",
+   "e": "🎬"
+  },
+  "theatre": {
+   "ru": "театр",
+   "e": "🎭"
+  },
+  "station": {
+   "ru": "вокзал",
+   "e": "🚉"
+  },
+  "airport": {
+   "ru": "аэропорт",
+   "e": "🛫"
+  },
+  "port": {
+   "ru": "порт",
+   "e": "🚢"
+  },
+  "bridge": {
+   "ru": "мост",
+   "e": "🌉"
+  },
+  "street": {
+   "ru": "улица",
+   "e": "🛣️"
+  },
+  "road": {
+   "ru": "дорога",
+   "e": "🛤️"
+  },
+  "city": {
+   "ru": "город",
+   "e": "🏙️"
+  },
+  "town": {
+   "ru": "городок",
+   "e": "🏘️"
+  },
+  "village": {
+   "ru": "деревня",
+   "e": "🛖"
+  },
+  "factory": {
+   "ru": "завод",
+   "e": "🏭"
+  },
+  "office": {
+   "ru": "офис",
+   "e": "🏢"
+  },
+  "university": {
+   "ru": "университет",
+   "e": "🎓"
+  },
+  "restaurant": {
+   "ru": "ресторан",
+   "e": "🏮"
+  },
+  "supermarket": {
+   "ru": "супермаркет",
+   "e": "🛍️"
+  },
+  "hotel": {
+   "ru": "гостиница",
+   "e": "🏨"
+  },
+  "garage": {
+   "ru": "гараж",
+   "e": "🚙"
+  },
+  "garden": {
+   "ru": "сад",
+   "e": "🌷"
+  },
+  "playground": {
+   "ru": "площадка",
+   "e": "🛝"
+  },
+  "stadium": {
+   "ru": "стадион",
+   "e": "🏟️"
+  },
+  "gym": {
+   "ru": "спортзал",
+   "e": "🏋️"
+  },
+  "castle": {
+   "ru": "замок",
+   "e": "🏰"
+  },
+  "tower": {
+   "ru": "башня",
+   "e": "🗼"
+  },
+  "fountain": {
+   "ru": "фонтан",
+   "e": "⛲"
+  },
+  "bus stop": {
+   "ru": "остановка",
+   "e": "🚏"
+  },
+  "railway": {
+   "ru": "железная дорога",
+   "e": "🚆"
+  },
+  "taxi": {
+   "ru": "такси",
+   "e": "🚕"
+  },
+  "car": {
+   "ru": "машина",
+   "e": "🚗"
+  },
+  "train": {
+   "ru": "поезд",
+   "e": "🚂"
+  },
+  "plane": {
+   "ru": "самолёт",
+   "e": "🛩️"
+  },
+  "ship": {
+   "ru": "корабль",
+   "e": "⛴️"
+  },
+  "boat": {
+   "ru": "лодка",
+   "e": "⛵"
+  },
+  "metro": {
+   "ru": "метро",
+   "e": "🚇"
+  },
+  "truck": {
+   "ru": "грузовик",
+   "e": "🚚"
+  },
+  "helicopter": {
+   "ru": "вертолёт",
+   "e": "🚁"
+  },
+  "get up": {
+   "ru": "вставать",
+   "e": "🛏️"
+  },
+  "wash": {
+   "ru": "мыться",
+   "e": "🧽"
+  },
+  "brush teeth": {
+   "ru": "чистить зубы",
+   "e": "🪥"
+  },
+  "get dressed": {
+   "ru": "одеваться",
+   "e": "🥻"
+  },
+  "have a shower": {
+   "ru": "принимать душ",
+   "e": "🚿"
+  },
+  "do homework": {
+   "ru": "делать уроки",
+   "e": "📝"
+  },
+  "watch tv": {
+   "ru": "смотреть телевизор",
+   "e": "📺"
+  },
+  "go to bed": {
+   "ru": "ложиться спать",
+   "e": "🛌"
+  },
+  "go to work": {
+   "ru": "идти на работу",
+   "e": "💼"
+  },
+  "come home": {
+   "ru": "приходить домой",
+   "e": "🏚️"
+  },
+  "always": {
+   "ru": "всегда",
+   "e": "🔁"
+  },
+  "usually": {
+   "ru": "обычно",
+   "e": "📆"
+  },
+  "often": {
+   "ru": "часто",
+   "e": "🔄"
+  },
+  "sometimes": {
+   "ru": "иногда",
+   "e": "⏳"
+  },
+  "never": {
+   "ru": "никогда",
+   "e": "🚫"
+  },
+  "early": {
+   "ru": "рано",
+   "e": "🌅"
+  },
+  "late": {
+   "ru": "поздно",
+   "e": "⌛"
+  },
+  "morning": {
+   "ru": "утро",
+   "e": "🌄"
+  },
+  "evening": {
+   "ru": "вечер",
+   "e": "🌆"
+  },
+  "potato": {
+   "ru": "картошка",
+   "e": "🥔"
+  },
+  "carrot": {
+   "ru": "морковь",
+   "e": "🥕"
+  },
+  "cucumber": {
+   "ru": "огурец",
+   "e": "🥒"
+  },
+  "onion": {
+   "ru": "лук",
+   "e": "🧅"
+  },
+  "garlic": {
+   "ru": "чеснок",
+   "e": "🧄"
+  },
+  "cabbage": {
+   "ru": "капуста",
+   "e": "🥬"
+  },
+  "pumpkin": {
+   "ru": "тыква",
+   "e": "🎃"
+  },
+  "corn": {
+   "ru": "кукуруза",
+   "e": "🌽"
+  },
+  "peas": {
+   "ru": "горошек",
+   "e": "🫛"
+  },
+  "pepper": {
+   "ru": "перец",
+   "e": "🫑"
+  },
+  "mushroom": {
+   "ru": "гриб",
+   "e": "🍄"
+  },
+  "strawberry": {
+   "ru": "клубника",
+   "e": "🍓"
+  },
+  "cherry": {
+   "ru": "вишня",
+   "e": "🍒"
+  },
+  "grape": {
+   "ru": "виноград",
+   "e": "🍇"
+  },
+  "pear": {
+   "ru": "груша",
+   "e": "🍐"
+  },
+  "peach": {
+   "ru": "персик",
+   "e": "🍑"
+  },
+  "orange": {
+   "ru": "апельсин",
+   "e": "🍊"
+  },
+  "watermelon": {
+   "ru": "арбуз",
+   "e": "🍉"
+  },
+  "melon": {
+   "ru": "дыня",
+   "e": "🍈"
+  },
+  "pineapple": {
+   "ru": "ананас",
+   "e": "🍍"
+  },
+  "coconut": {
+   "ru": "кокос",
+   "e": "🥥"
+  },
+  "kiwi": {
+   "ru": "киви",
+   "e": "🥝"
+  },
+  "mango": {
+   "ru": "манго",
+   "e": "🥭"
+  },
+  "nut": {
+   "ru": "орех",
+   "e": "🥜"
+  },
+  "bean": {
+   "ru": "боб",
+   "e": "🌰"
+  },
+  "berry": {
+   "ru": "ягода",
+   "e": "🫐"
+  },
+  "salad": {
+   "ru": "салат",
+   "e": "🥗"
+  },
+  "olive": {
+   "ru": "олива",
+   "e": "🫒"
+  },
+  "avocado": {
+   "ru": "авокадо",
+   "e": "🥑"
+  },
+  "soup": {
+   "ru": "суп",
+   "e": "🍲"
+  },
+  "sandwich": {
+   "ru": "бутерброд",
+   "e": "🥪"
+  },
+  "burger": {
+   "ru": "гамбургер",
+   "e": "🍔"
+  },
+  "fries": {
+   "ru": "картошка фри",
+   "e": "🍟"
+  },
+  "hot dog": {
+   "ru": "хот-дог",
+   "e": "🌭"
+  },
+  "pasta": {
+   "ru": "макароны",
+   "e": "🍝"
+  },
+  "rice": {
+   "ru": "рис",
+   "e": "🍚"
+  },
+  "porridge": {
+   "ru": "каша",
+   "e": "🥣"
+  },
+  "pancake": {
+   "ru": "блин",
+   "e": "🥞"
+  },
+  "pie": {
+   "ru": "пирог",
+   "e": "🥧"
+  },
+  "biscuit": {
+   "ru": "печенье",
+   "e": "🍪"
+  },
+  "honey": {
+   "ru": "мёд",
+   "e": "🍯"
+  },
+  "jam": {
+   "ru": "варенье",
+   "e": "🫙"
+  },
+  "butter": {
+   "ru": "масло",
+   "e": "🧈"
+  },
+  "salt": {
+   "ru": "соль",
+   "e": "🧂"
+  },
+  "flour": {
+   "ru": "мука",
+   "e": "🥫"
+  },
+  "yoghurt": {
+   "ru": "йогурт",
+   "e": "🍶"
+  },
+  "noodles": {
+   "ru": "лапша",
+   "e": "🍜"
+  },
+  "dumpling": {
+   "ru": "пельмень",
+   "e": "🥟"
+  },
+  "croissant": {
+   "ru": "круассан",
+   "e": "🥯"
+  },
+  "pretzel": {
+   "ru": "крендель",
+   "e": "🥨"
+  },
+  "popcorn": {
+   "ru": "попкорн",
+   "e": "🍿"
+  },
+  "taco": {
+   "ru": "тако",
+   "e": "🌮"
+  },
+  "burrito": {
+   "ru": "буррито",
+   "e": "🌯"
+  },
+  "kebab": {
+   "ru": "шаурма",
+   "e": "🥙"
+  },
+  "dessert": {
+   "ru": "десерт",
+   "e": "🍮"
+  },
+  "candy": {
+   "ru": "леденец",
+   "e": "🍭"
+  },
+  "sausage": {
+   "ru": "сосиска",
+   "e": "🥓"
+  },
+  "chicken": {
+   "ru": "курица",
+   "e": "🍗"
+  },
+  "tea": {
+   "ru": "чай",
+   "e": "🫖"
+  },
+  "coffee": {
+   "ru": "кофе",
+   "e": "🫘"
+  },
+  "water": {
+   "ru": "вода",
+   "e": "🚰"
+  },
+  "cola": {
+   "ru": "кола",
+   "e": "🥤"
+  },
+  "lemonade": {
+   "ru": "лимонад",
+   "e": "🍹"
+  },
+  "milkshake": {
+   "ru": "молочный коктейль",
+   "e": "🧋"
+  },
+  "breakfast": {
+   "ru": "завтрак",
+   "e": "🧇"
+  },
+  "lunch": {
+   "ru": "обед",
+   "e": "🍱"
+  },
+  "dinner": {
+   "ru": "ужин",
+   "e": "🍛"
+  },
+  "picnic": {
+   "ru": "пикник",
+   "e": "🧺"
+  },
+  "tasty": {
+   "ru": "вкусный",
+   "e": "😋"
+  },
+  "plate": {
+   "ru": "тарелка",
+   "e": "🍽️"
+  },
+  "cup": {
+   "ru": "чашка",
+   "e": "🍵"
+  },
+  "glass": {
+   "ru": "стакан",
+   "e": "🥃"
+  },
+  "fork": {
+   "ru": "вилка",
+   "e": "🍴"
+  },
+  "knife": {
+   "ru": "нож",
+   "e": "🔪"
+  },
+  "spoon": {
+   "ru": "ложка",
+   "e": "🥄"
+  },
+  "bottle": {
+   "ru": "бутылка",
+   "e": "🍾"
+  },
+  "pan": {
+   "ru": "сковорода",
+   "e": "🍳"
+  },
+  "pot": {
+   "ru": "кастрюля",
+   "e": "🥘"
+  },
+  "tray": {
+   "ru": "поднос",
+   "e": "🥡"
+  },
+  "napkin": {
+   "ru": "салфетка",
+   "e": "🧻"
+  },
+  "menu": {
+   "ru": "меню",
+   "e": "📋"
+  },
+  "ice": {
+   "ru": "лёд",
+   "e": "🧊"
+  },
+  "muffin": {
+   "ru": "кекс",
+   "e": "🧁"
+  },
+  "doughnut": {
+   "ru": "пончик",
+   "e": "🍩"
+  },
+  "bear": {
+   "ru": "медведь",
+   "e": "🐻"
+  },
+  "wolf": {
+   "ru": "волк",
+   "e": "🐺"
+  },
+  "fox": {
+   "ru": "лиса",
+   "e": "🦊"
+  },
+  "rabbit": {
+   "ru": "кролик",
+   "e": "🐰"
+  },
+  "mouse": {
+   "ru": "мышь",
+   "e": "🐭"
+  },
+  "squirrel": {
+   "ru": "белка",
+   "e": "🐿️"
+  },
+  "hedgehog": {
+   "ru": "ёж",
+   "e": "🦔"
+  },
+  "deer": {
+   "ru": "олень",
+   "e": "🦌"
+  },
+  "horse": {
+   "ru": "лошадь",
+   "e": "🐴"
+  },
+  "cow": {
+   "ru": "корова",
+   "e": "🐄"
+  },
+  "pig": {
+   "ru": "свинья",
+   "e": "🐷"
+  },
+  "sheep": {
+   "ru": "овца",
+   "e": "🐑"
+  },
+  "goat": {
+   "ru": "коза",
+   "e": "🐐"
+  },
+  "duck": {
+   "ru": "утка",
+   "e": "🦆"
+  },
+  "goose": {
+   "ru": "гусь",
+   "e": "🪿"
+  },
+  "turkey": {
+   "ru": "индюк",
+   "e": "🦃"
+  },
+  "rooster": {
+   "ru": "петух",
+   "e": "🐓"
+  },
+  "camel": {
+   "ru": "верблюд",
+   "e": "🐫"
+  },
+  "zebra": {
+   "ru": "зебра",
+   "e": "🦓"
+  },
+  "hippo": {
+   "ru": "бегемот",
+   "e": "🦛"
+  },
+  "rhino": {
+   "ru": "носорог",
+   "e": "🦏"
+  },
+  "gorilla": {
+   "ru": "горилла",
+   "e": "🦍"
+  },
+  "panda": {
+   "ru": "панда",
+   "e": "🐼"
+  },
+  "koala": {
+   "ru": "коала",
+   "e": "🐨"
+  },
+  "sloth": {
+   "ru": "ленивец",
+   "e": "🦥"
+  },
+  "otter": {
+   "ru": "выдра",
+   "e": "🦦"
+  },
+  "seal": {
+   "ru": "тюлень",
+   "e": "🦭"
+  },
+  "whale": {
+   "ru": "кит",
+   "e": "🐳"
+  },
+  "shark": {
+   "ru": "акула",
+   "e": "🦈"
+  },
+  "octopus": {
+   "ru": "осьминог",
+   "e": "🐙"
+  },
+  "crab": {
+   "ru": "краб",
+   "e": "🦀"
+  },
+  "turtle": {
+   "ru": "черепаха",
+   "e": "🐢"
+  },
+  "frog": {
+   "ru": "лягушка",
+   "e": "🐸"
+  },
+  "lizard": {
+   "ru": "ящерица",
+   "e": "🦎"
+  },
+  "dinosaur": {
+   "ru": "динозавр",
+   "e": "🦕"
+  },
+  "butterfly": {
+   "ru": "бабочка",
+   "e": "🦋"
+  },
+  "bee": {
+   "ru": "пчела",
+   "e": "🐝"
+  },
+  "ant": {
+   "ru": "муравей",
+   "e": "🐜"
+  },
+  "spider": {
+   "ru": "паук",
+   "e": "🕷️"
+  },
+  "ladybird": {
+   "ru": "божья коровка",
+   "e": "🐞"
+  },
+  "worm": {
+   "ru": "червяк",
+   "e": "🪱"
+  },
+  "snail": {
+   "ru": "улитка",
+   "e": "🐌"
+  },
+  "mosquito": {
+   "ru": "комар",
+   "e": "🦟"
+  },
+  "parrot": {
+   "ru": "попугай",
+   "e": "🦜"
+  },
+  "owl": {
+   "ru": "сова",
+   "e": "🦉"
+  },
+  "eagle": {
+   "ru": "орёл",
+   "e": "🦅"
+  },
+  "swan": {
+   "ru": "лебедь",
+   "e": "🦢"
+  },
+  "peacock": {
+   "ru": "павлин",
+   "e": "🦚"
+  },
+  "flamingo": {
+   "ru": "фламинго",
+   "e": "🦩"
+  },
+  "bat": {
+   "ru": "летучая мышь",
+   "e": "🦇"
+  },
+  "animal": {
+   "ru": "животное",
+   "e": "🐾"
+  },
+  "bird": {
+   "ru": "птица",
+   "e": "🐦"
+  },
+  "insect": {
+   "ru": "насекомое",
+   "e": "🐛"
+  },
+  "rat": {
+   "ru": "крыса",
+   "e": "🐀"
+  },
+  "donkey": {
+   "ru": "осёл",
+   "e": "🫏"
+  },
+  "puppy": {
+   "ru": "щенок",
+   "e": "🐩"
+  },
+  "kitten": {
+   "ru": "котёнок",
+   "e": "🐈"
+  },
+  "feather": {
+   "ru": "перо",
+   "e": "🪶"
+  },
+  "wing": {
+   "ru": "крыло",
+   "e": "🪽"
+  },
+  "shell": {
+   "ru": "ракушка",
+   "e": "🐚"
+  },
+  "nest": {
+   "ru": "гнездо",
+   "e": "🪺"
+  },
+  "sign": {
+   "ru": "табличка",
+   "e": "🪧"
+  },
+  "grass": {
+   "ru": "трава",
+   "e": "🌿"
+  },
+  "flower": {
+   "ru": "цветок",
+   "e": "🌸"
+  },
+  "leaf": {
+   "ru": "лист",
+   "e": "🍃"
+  },
+  "rock": {
+   "ru": "камень",
+   "e": "🪨"
+  },
+  "pond": {
+   "ru": "пруд",
+   "e": "🪷"
+  },
+  "jungle": {
+   "ru": "джунгли",
+   "e": "🌴"
+  },
+  "visit": {
+   "ru": "посещать",
+   "e": "🎫"
+  },
+  "watch": {
+   "ru": "наблюдать",
+   "e": "🕵️"
+  },
+  "look": {
+   "ru": "смотреть",
+   "e": "🔍"
+  },
+  "listen": {
+   "ru": "слушать",
+   "e": "🎧"
+  },
+  "climb": {
+   "ru": "лазать",
+   "e": "🧗"
+  },
+  "fly": {
+   "ru": "летать",
+   "e": "🕊️"
+  },
+  "walk": {
+   "ru": "ходить",
+   "e": "🚶"
+  },
+  "drink": {
+   "ru": "пить",
+   "e": "🫗"
+  },
+  "feed": {
+   "ru": "кормить",
+   "e": "🍼"
+  },
+  "catch": {
+   "ru": "ловить",
+   "e": "🥅"
+  },
+  "hide": {
+   "ru": "прятаться",
+   "e": "🫣"
+  },
+  "sing": {
+   "ru": "петь",
+   "e": "🎶"
+  },
+  "play": {
+   "ru": "играть",
+   "e": "🎾"
+  },
+  "photo": {
+   "ru": "фото",
+   "e": "📸"
+  },
+  "ticket": {
+   "ru": "билет",
+   "e": "🎟️"
+  },
+  "sit": {
+   "ru": "сидеть",
+   "e": "🪑"
+  },
+  "aunt": {
+   "ru": "тётя",
+   "e": "👩‍🦱"
+  },
+  "uncle": {
+   "ru": "дядя",
+   "e": "👨‍🦳"
+  },
+  "cousin": {
+   "ru": "кузен",
+   "e": "🧑"
+  },
+  "son": {
+   "ru": "сын",
+   "e": "🛴"
+  },
+  "daughter": {
+   "ru": "дочь",
+   "e": "🎀"
+  },
+  "parents": {
+   "ru": "родители",
+   "e": "👫"
+  },
+  "family": {
+   "ru": "семья",
+   "e": "👨‍👩‍👧‍👦"
+  },
+  "wife": {
+   "ru": "жена",
+   "e": "👰"
+  },
+  "husband": {
+   "ru": "муж",
+   "e": "💒"
+  },
+  "child": {
+   "ru": "ребёнок",
+   "e": "🧒"
+  },
+  "children": {
+   "ru": "дети",
+   "e": "👪"
+  },
+  "people": {
+   "ru": "люди",
+   "e": "👥"
+  },
+  "man": {
+   "ru": "мужчина",
+   "e": "🧔"
+  },
+  "woman": {
+   "ru": "женщина",
+   "e": "👩‍🦰"
+  },
+  "name": {
+   "ru": "имя",
+   "e": "🏷️"
+  },
+  "tall": {
+   "ru": "высокий",
+   "e": "📏"
+  },
+  "short": {
+   "ru": "низкий",
+   "e": "📐"
+  },
+  "young": {
+   "ru": "молодой",
+   "e": "🌱"
+  },
+  "old": {
+   "ru": "старый",
+   "e": "🧓"
+  },
+  "strong": {
+   "ru": "сильный",
+   "e": "💪"
+  },
+  "weak": {
+   "ru": "слабый",
+   "e": "🪫"
+  },
+  "kind": {
+   "ru": "добрый",
+   "e": "💖"
+  },
+  "funny": {
+   "ru": "смешной",
+   "e": "😄"
+  },
+  "clever": {
+   "ru": "умный",
+   "e": "🧠"
+  },
+  "brave": {
+   "ru": "смелый",
+   "e": "🦸"
+  },
+  "shy": {
+   "ru": "застенчивый",
+   "e": "🙈"
+  },
+  "friendly": {
+   "ru": "дружелюбный",
+   "e": "🫂"
+  },
+  "nice": {
+   "ru": "хороший",
+   "e": "👍"
+  },
+  "beautiful": {
+   "ru": "красивый",
+   "e": "🌺"
+  },
+  "thin": {
+   "ru": "худой",
+   "e": "🧵"
+  },
+  "curly": {
+   "ru": "кудрявый",
+   "e": "🌀"
+  },
+  "straight": {
+   "ru": "прямой",
+   "e": "➖"
+  },
+  "moustache": {
+   "ru": "усы",
+   "e": "🥸"
+  },
+  "glasses": {
+   "ru": "очки",
+   "e": "👓"
+  },
+  "smile": {
+   "ru": "улыбка",
+   "e": "🙂"
+  },
+  "nose": {
+   "ru": "нос",
+   "e": "👃"
+  },
+  "mouth": {
+   "ru": "рот",
+   "e": "👄"
+  },
+  "ear": {
+   "ru": "ухо",
+   "e": "👂"
+  },
+  "hand": {
+   "ru": "рука",
+   "e": "✋"
+  },
+  "leg": {
+   "ru": "нога",
+   "e": "🦵"
+  },
+  "foot": {
+   "ru": "ступня",
+   "e": "🦶"
+  },
+  "finger": {
+   "ru": "палец",
+   "e": "👆"
+  },
+  "teeth": {
+   "ru": "зубы",
+   "e": "🦷"
+  },
+  "heart": {
+   "ru": "сердце",
+   "e": "❤️"
+  },
+  "body": {
+   "ru": "тело",
+   "e": "🧍"
+  },
+  "tummy": {
+   "ru": "живот",
+   "e": "🫃"
+  },
+  "hat": {
+   "ru": "шляпа",
+   "e": "👒"
+  },
+  "cap": {
+   "ru": "кепка",
+   "e": "🧢"
+  },
+  "shirt": {
+   "ru": "рубашка",
+   "e": "👔"
+  },
+  "t-shirt": {
+   "ru": "футболка",
+   "e": "👕"
+  },
+  "dress": {
+   "ru": "платье",
+   "e": "👗"
+  },
+  "skirt": {
+   "ru": "юбка",
+   "e": "👚"
+  },
+  "trousers": {
+   "ru": "брюки",
+   "e": "👖"
+  },
+  "shorts": {
+   "ru": "шорты",
+   "e": "🩳"
+  },
+  "jacket": {
+   "ru": "куртка",
+   "e": "🧥"
+  },
+  "coat": {
+   "ru": "пальто",
+   "e": "🥼"
+  },
+  "socks": {
+   "ru": "носки",
+   "e": "🧦"
+  },
+  "shoes": {
+   "ru": "туфли",
+   "e": "👟"
+  },
+  "boots": {
+   "ru": "ботинки",
+   "e": "🥾"
+  },
+  "scarf": {
+   "ru": "шарф",
+   "e": "🧣"
+  },
+  "gloves": {
+   "ru": "перчатки",
+   "e": "🧤"
+  },
+  "kiss": {
+   "ru": "поцелуй",
+   "e": "😘"
+  },
+  "candle": {
+   "ru": "свеча",
+   "e": "🕯️"
+  },
+  "ring": {
+   "ru": "кольцо",
+   "e": "💍"
+  },
+  "bag": {
+   "ru": "сумка",
+   "e": "👜"
+  },
+  "umbrella": {
+   "ru": "зонт",
+   "e": "☂️"
+  },
+  "sweater": {
+   "ru": "свитер",
+   "e": "🧶"
+  },
+  "neighbour": {
+   "ru": "сосед",
+   "e": "🧑‍🤝‍🧑"
+  },
+  "classmate": {
+   "ru": "одноклассник",
+   "e": "🎒"
+  },
+  "guest": {
+   "ru": "гость",
+   "e": "🚪"
+  },
+  "phone": {
+   "ru": "телефон",
+   "e": "📱"
+  },
+  "game": {
+   "ru": "игра",
+   "e": "🎮"
+  },
+  "song": {
+   "ru": "песня",
+   "e": "🎵"
+  },
+  "story": {
+   "ru": "история",
+   "e": "📖"
+  },
+  "hug": {
+   "ru": "объятие",
+   "e": "🤗"
+  },
+  "talk": {
+   "ru": "разговор",
+   "e": "💬"
+  },
+  "home": {
+   "ru": "дом",
+   "e": "🏡"
+  },
+  "room": {
+   "ru": "комната",
+   "e": "🛋️"
+  },
+  "window": {
+   "ru": "окно",
+   "e": "🪟"
+  },
+  "toy": {
+   "ru": "игрушка",
+   "e": "🧸"
+  },
+  "doll": {
+   "ru": "кукла",
+   "e": "🪆"
+  },
+  "picture": {
+   "ru": "картина",
+   "e": "🖼️"
+  },
+  "mirror": {
+   "ru": "зеркало",
+   "e": "🪞"
+  },
+  "comb": {
+   "ru": "расчёска",
+   "e": "🪮"
+  },
+  "angry": {
+   "ru": "злой",
+   "e": "😠"
+  },
+  "surprised": {
+   "ru": "удивлённый",
+   "e": "😮"
+  },
+  "excited": {
+   "ru": "взволнованный",
+   "e": "🤩"
+  },
+  "bored": {
+   "ru": "скучающий",
+   "e": "😒"
+  },
+  "worried": {
+   "ru": "обеспокоенный",
+   "e": "😟"
+  },
+  "proud": {
+   "ru": "гордый",
+   "e": "😌"
+  },
+  "lonely": {
+   "ru": "одинокий",
+   "e": "😔"
+  },
+  "sick": {
+   "ru": "больной",
+   "e": "🤒"
+  },
+  "cold": {
+   "ru": "холодный",
+   "e": "🥶"
+  },
+  "hot": {
+   "ru": "жарко",
+   "e": "🥵"
+  },
+  "warm": {
+   "ru": "тепло",
+   "e": "🌤️"
+  },
+  "fine": {
+   "ru": "хорошо",
+   "e": "👌"
+  },
+  "glad": {
+   "ru": "рад",
+   "e": "😊"
+  },
+  "sorry": {
+   "ru": "жаль",
+   "e": "😞"
+  },
+  "sleepy": {
+   "ru": "сонный",
+   "e": "😪"
+  },
+  "nervous": {
+   "ru": "нервничать",
+   "e": "😰"
+  },
+  "love": {
+   "ru": "любовь",
+   "e": "💗"
+  },
+  "laugh": {
+   "ru": "смеяться",
+   "e": "😆"
+  },
+  "cry": {
+   "ru": "плакать",
+   "e": "😭"
+  },
+  "big": {
+   "ru": "большой",
+   "e": "🏔️"
+  },
+  "small": {
+   "ru": "маленький",
+   "e": "🤏"
+  },
+  "fast": {
+   "ru": "быстрый",
+   "e": "🏎️"
+  },
+  "slow": {
+   "ru": "медленный",
+   "e": "🕰️"
+  },
+  "new": {
+   "ru": "новый",
+   "e": "✨"
+  },
+  "clean": {
+   "ru": "чистый",
+   "e": "🧹"
+  },
+  "dirty": {
+   "ru": "грязный",
+   "e": "🪣"
+  },
+  "good": {
+   "ru": "хороший",
+   "e": "✅"
+  },
+  "bad": {
+   "ru": "плохой",
+   "e": "❌"
+  },
+  "quiet": {
+   "ru": "тихий",
+   "e": "🤫"
+  },
+  "loud": {
+   "ru": "громкий",
+   "e": "📢"
+  },
+  "dark": {
+   "ru": "тёмный",
+   "e": "🌑"
+  },
+  "light": {
+   "ru": "светлый",
+   "e": "💡"
+  },
+  "bright": {
+   "ru": "яркий",
+   "e": "🔆"
+  },
+  "hard": {
+   "ru": "твёрдый",
+   "e": "🧱"
+  },
+  "empty": {
+   "ru": "пустой",
+   "e": "📭"
+  },
+  "wet": {
+   "ru": "мокрый",
+   "e": "💦"
+  },
+  "dry": {
+   "ru": "сухой",
+   "e": "🌵"
+  },
+  "heavy": {
+   "ru": "тяжёлый",
+   "e": "⚖️"
+  },
+  "silly": {
+   "ru": "глупый",
+   "e": "🤪"
+  },
+  "serious": {
+   "ru": "серьёзный",
+   "e": "😐"
+  },
+  "lucky": {
+   "ru": "удачливый",
+   "e": "🍀"
+  },
+  "rich": {
+   "ru": "богатый",
+   "e": "💎"
+  },
+  "important": {
+   "ru": "важный",
+   "e": "❗"
+  },
+  "interesting": {
+   "ru": "интересный",
+   "e": "🧩"
+  },
+  "boring": {
+   "ru": "скучный",
+   "e": "😑"
+  },
+  "terrible": {
+   "ru": "ужасный",
+   "e": "😖"
+  },
+  "great": {
+   "ru": "отличный",
+   "e": "👏"
+  },
+  "amazing": {
+   "ru": "изумительный",
+   "e": "🎆"
+  },
+  "excellent": {
+   "ru": "превосходный",
+   "e": "🏆"
+  },
+  "difficult": {
+   "ru": "трудный",
+   "e": "😣"
+  },
+  "polite": {
+   "ru": "вежливый",
+   "e": "🙇"
+  },
+  "weather": {
+   "ru": "погода",
+   "e": "🌦️"
+  },
+  "sun": {
+   "ru": "солнце",
+   "e": "☀️"
+  },
+  "cloud": {
+   "ru": "облако",
+   "e": "☁️"
+  },
+  "rain": {
+   "ru": "дождь",
+   "e": "🌧️"
+  },
+  "snow": {
+   "ru": "снег",
+   "e": "❄️"
+  },
+  "wind": {
+   "ru": "ветер",
+   "e": "💨"
+  },
+  "storm": {
+   "ru": "гроза",
+   "e": "⛈️"
+  },
+  "rainbow": {
+   "ru": "радуга",
+   "e": "🌈"
+  },
+  "puddle": {
+   "ru": "лужа",
+   "e": "💧"
+  },
+  "fog": {
+   "ru": "туман",
+   "e": "🌫️"
+  },
+  "sky": {
+   "ru": "небо",
+   "e": "🌌"
+  },
+  "moon": {
+   "ru": "луна",
+   "e": "🌕"
+  },
+  "star": {
+   "ru": "звезда",
+   "e": "⭐"
+  },
+  "thunder": {
+   "ru": "гром",
+   "e": "⚡"
+  },
+  "beach": {
+   "ru": "пляж",
+   "e": "🏖️"
+  },
+  "sea": {
+   "ru": "море",
+   "e": "🌊"
+  },
+  "river": {
+   "ru": "река",
+   "e": "🏞️"
+  },
+  "forest": {
+   "ru": "лес",
+   "e": "🌲"
+  },
+  "mountain": {
+   "ru": "гора",
+   "e": "⛰️"
+  },
+  "island": {
+   "ru": "остров",
+   "e": "🏝️"
+  },
+  "field": {
+   "ru": "поле",
+   "e": "🌾"
+  },
+  "cave": {
+   "ru": "пещера",
+   "e": "🕳️"
+  },
+  "desert": {
+   "ru": "пустыня",
+   "e": "🏜️"
+  },
+  "circus": {
+   "ru": "цирк",
+   "e": "🎪"
+  },
+  "aquarium": {
+   "ru": "аквариум",
+   "e": "🐠"
+  },
+  "camp": {
+   "ru": "лагерь",
+   "e": "🏕️"
+  },
+  "tent": {
+   "ru": "палатка",
+   "e": "⛺"
+  },
+  "bench": {
+   "ru": "скамейка",
+   "e": "🪵"
+  },
+  "trip": {
+   "ru": "поездка",
+   "e": "🧳"
+  },
+  "country": {
+   "ru": "страна",
+   "e": "🌍"
+  },
+  "world": {
+   "ru": "мир",
+   "e": "🌎"
+  },
+  "church": {
+   "ru": "церковь",
+   "e": "⛪"
+  },
+  "rocket": {
+   "ru": "ракета",
+   "e": "🚀"
   }
  },
  "rules": {

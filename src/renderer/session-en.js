@@ -183,7 +183,15 @@
     $('go').focus();
   }
 
-  // ---------- радиоперехват: слово → картинка ----------
+  // Направление задания на слово: fwd — английское слово → картинка, rev — картинка и перевод → английское слово.
+  function wordReversed() {
+    const d = cfg.enWordDirection || 'mix';
+    if (d === 'rev') return true;
+    if (d === 'fwd') return false;
+    return Math.random() < 0.5;
+  }
+
+  // ---------- радиоперехват: слово ↔ картинка ----------
   function listen(items, i, results, extra) {
     if (i === 0) S.wordsOpened = Date.now();
     if (i >= items.length) {
@@ -200,6 +208,36 @@
     const { w, mode } = items[i];
     if (!S.asked.includes(w)) S.asked.push(w);
     const opts = EN.wordOptions(bank, w, pen, null, L().pics);
+    // Реверс: видим картинку и русский перевод, выбираем английское слово.
+    if (wordReversed()) {
+      const askR = extra && i === 0 ? 'Проверим картотеку: банда снова говорит знакомыми словами. ' : '';
+      card('Обратный радиоперехват', `
+        ${det(`${askR}На картинке и в переводе — слово. Выбери, как оно по-английски. <span style="color:var(--ink-dim)">(${i + 1} из ${items.length})</span>`, '🔄')}
+        <div class="word-card"><span class="e">${W(w).e}</span><div><div class="w">${esc(W(w).ru)}</div><div class="r">выберите английское слово</div></div></div>
+        <div class="opts" id="revopts">${opts.map((k) => `<button class="opt" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+        <div class="toast" id="toast"></div>`);
+      let firstR = true;
+      document.querySelectorAll('#revopts .opt').forEach((b) => {
+        b.onclick = () => {
+          const k = b.dataset.k;
+          if (k === w) {
+            b.classList.add('right');
+            document.querySelectorAll('#revopts .opt').forEach((x) => { x.disabled = true; });
+            if (firstR) { S.coins += 5; coinsShown(); }
+            toast(`Верно: ${W(w).ru} — ${w}.${firstR ? ' +5' : ''}`, 'good');
+            say(w);
+            results.push({ w, ok: firstR });
+            setTimeout(() => listen(items, i + 1, results, extra), 1300);
+          } else {
+            firstR = false;
+            b.classList.add('wrong');
+            b.disabled = true;
+            toast(`«${k}» не подходит, попробуй ещё.`, 'bad');
+          }
+        };
+      });
+      return;
+    }
     const ask = extra && i === 0 ? 'Проверим картотеку: банда снова говорит знакомыми словами. ' : '';
     const q = mode === 'hear' ? 'Бандиты говорят по рации. Что они назвали?' : 'На записке бандита слово. Что оно значит?';
     card(mode === 'hear' ? 'Радиоперехват' : 'Слово из записки', `
@@ -535,3 +573,4 @@
 
   briefing();
 })();
+

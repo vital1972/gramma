@@ -181,9 +181,12 @@
     return { chapter: bank.chapters[(pen.sessions || 0) % n], patrol: true };
   }
 
+  // Глава закрыта, когда введены её первые goalWords слов (по умолчанию — все) и собраны улики.
+  // Остальные слова главы ребёнок добирает в «патруле», когда главы пройдены.
   function chapterDone(bank, pen, ch) {
-    const allIntroduced = ch.words.every((w) => pen.words[w]);
-    return allIntroduced && (pen.clues[ch.id] || 0) >= ch.clues;
+    const goal = Math.min(ch.words.length, ch.goalWords || ch.words.length);
+    const introduced = ch.words.filter((w) => pen.words[w]).length;
+    return introduced >= goal && (pen.clues[ch.id] || 0) >= ch.clues;
   }
 
   // ---------- подбор занятия ----------

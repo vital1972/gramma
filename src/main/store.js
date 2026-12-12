@@ -27,6 +27,8 @@ const SETTINGS_DEFAULTS = {
   firstSubject: 'ru', // 'ru' | 'en' | 'alt' (по очереди через день)
   enMaxTasks: 3,
   enNewWords: 2,
+  // Направление задания на слово: 'mix' — и слово→картинка, и картинка→слово; 'fwd' — только как раньше; 'rev' — реверс.
+  enWordDirection: 'mix',
   speechRate: 0.85,
   voiceOn: true,
   vacationPrice: 150,
@@ -125,6 +127,7 @@ class Store {
     clamp('weekendRatioEn', 0, 5);
     clamp('speechRate', 0.5, 1.2, false);
     if (clean.subjectMode != null && !['mix', 'ru', 'en'].includes(clean.subjectMode)) delete clean.subjectMode;
+    if (clean.enWordDirection != null && !['mix', 'fwd', 'rev'].includes(clean.enWordDirection)) delete clean.enWordDirection;
     if (clean.firstSubject != null && !['ru', 'en', 'alt'].includes(clean.firstSubject)) delete clean.firstSubject;
     // Верхняя граница занятия не меньше нижней.
     const lo = clean.sessionMinMin != null ? clean.sessionMinMin : this.settings.sessionMinMin;

@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const NUM = ['intervalMin', 'sessionMinMin', 'sessionMaxMin', 'difficulty', 'warnSec', 'postponeSec', 'postponeLimit', 'idleStartSec', 'maxWaitPauseSec', 'vacationPrice', 'vacationsPerDay',
     'ratioRu', 'ratioEn', 'weekendRatioRu', 'weekendRatioEn', 'enNewWords', 'speechRate'];
-  const TEXT = ['childName', 'quietFrom', 'quietTo', 'reportChannel', 'telegramToken', 'telegramChatId', 'vkToken', 'vkPeerId', 'maxToken', 'maxUserId', 'dailyReportAt', 'subjectMode', 'firstSubject'];
+  const TEXT = ['childName', 'quietFrom', 'quietTo', 'reportChannel', 'telegramToken', 'telegramChatId', 'vkToken', 'vkPeerId', 'maxToken', 'maxUserId', 'dailyReportAt', 'subjectMode', 'firstSubject', 'enWordDirection'];
   const BOOL = ['reportEachSession', 'autostart', 'voiceOn'];
   const TIME = ['quietFrom', 'quietTo', 'dailyReportAt'];
   let state = null;
