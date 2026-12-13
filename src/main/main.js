@@ -8,12 +8,17 @@ const { Scheduler } = require('../core/scheduler');
 const core = require('../core/content');
 const english = require('../core/english');
 const adaptive = require('../core/adaptive');
+const practice = require('../core/practice');
+const advisor = require('./advisor');
+const curriculum=require('./curriculum');
 const { VeloLink } = require('./velo');
 const telegram = require('./telegram');
 const notify = require('./notify');
 const updater = require('./updater');
 
 const ROOT = path.join(__dirname, '..', '..');
+const PILOT = require('../../package.json').name === 'oshibkin-pilot';
+if (PILOT) app.setPath('userData', path.join(app.getPath('appData'), 'Oshibkin-Pilot-04'));
 const RENDERER = path.join(__dirname, '..', 'renderer');
 const PRELOAD = path.join(__dirname, 'preload.js');
 const DEMO = process.argv.includes('--demo'); // ускоренный режим для проверки: 1 минута вместо 15
@@ -23,6 +28,75 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 let store;
+let automation;
+function addGenerated(state,items,single){
+      if(state!==store.profile.practice)return {accepted:[]};
+      const profile=store.profile;
+      core.migrate(profile,content);
+      const check={ruSeen:{...profile.ruSeen}};
+      for(const t of [...practice.dictations,...practice.puzzles,...(state.extra||[]),...(session?.practice||[])])core.mark(check,t.text);
+      for(const w of state.words)if(w.phrase)core.mark(check,w.phrase);
+      const accepted=[];
+      for(const t of items){
+        if((state.extra||[]).some(x=>advisor.similar(x.text,t.text))){advisor.reject(state,t,'Смысловой повтор');continue;}
+        if(!core.fresh(check,t.text)){advisor.reject(state,t,'Повтор уже известного задания');continue;}
+        core.mark(check,t.text);
+        accepted.push({...t,addedAt:Date.now()});
+      }
+      if(accepted.length){
+        (state.extra||=[]).push(...accepted);
+        if(single)single.due=0;
+        store.saveProfile();
+      }
+      return {accepted};
+}
+async function compose(state,key,request,single,valid=()=>true,retries=2){
+  const {calls,limit}=automation.info();
+  const remaining=Math.min(25,Math.floor(limit/2))-calls;
+  const required=single?2:advisor.batchWords(state).length?4:3;
+  if(remaining<required)throw Error('Месячный лимит · для генерации и проверки нужно запросов: '+required);
+  retries=Math.min(retries,remaining-required);
+  const start=state.rejected?.length||0;
+  try{
+    automation.event('Генерация предложений');
+    const items=single?[{word:single.word,rule:single.rule,text:await advisor.generate(single.word,key,request,state)}]:await advisor.batch(state,key,request,msg=>automation.event(msg),retries);
+    if(!valid()||state!==store.profile.practice)throw Error('Настройки изменены.');
+    automation.event('Редактор · кандидатов '+items.length);
+    const checked=await advisor.review(items,key,request,state);
+    if(!valid()||state!==store.profile.practice)throw Error('Настройки изменены.');
+    const result=addGenerated(state,checked,single);
+    const declined=(state.rejected||[]).slice(start);
+    return {...result,declined,rejected:declined.length,total:items.length};
+  }finally{
+    if(state===store.profile.practice&&state.rejected?.length>start)store.saveProfile();
+  }
+}
+function saveWeek(state,report){
+  curriculum.activate(state,report,advisor.report(state,true));
+  (state.reports||=[]).push({...report,at:Date.now(),priorities:state.course.goals.map(g=>g.label)});
+  store.saveProfile();
+}
+async function scheduled(name,client,valid,retries){
+  const state=practice.ensure(store.profile);
+  const weekly=name==='weekly';
+  if(weekly?!Object.keys(advisor.report(state,true).counts).length:!state.history.some(x=>x.at>Date.now()-14*86400000))
+    return weekly?'За 7 дней нет результатов. Запрос пропущен.':'За 14 дней нет подходящих трудных слов. Запрос пропущен.';
+  const {key,request}=client();
+  if(weekly){
+    automation.event('Запуск анализа');
+    const report=await advisor.analyze(state,key,request,true);
+    if(!valid()||state!==store.profile.practice)return '';
+    saveWeek(state,report);
+    return 'Отчёт и недельный план сохранены.';
+  }
+  const {total,declined,accepted}=await compose(state,key,request,null,valid,retries);
+  const repeats=declined.filter(t=>/похож|повтор/i.test(t.reason)).length;
+  return 'Прошли проверку формата · '+total+' · отклонено всего · '+declined.length+' · добавлено · '+accepted.length+' · грамматика '+accepted.filter(t=>t.mode==='grammar').length+' · запятые '+accepted.filter(t=>t.mode==='commas').length+' · из отклонённых похожих · '+repeats;
+}
+function checkSchedule(){
+  if(automation&&!sessionWin)automation.tick(scheduled).catch(e=>log('Не удалось обновить расписание DeepSeek · '+(e.code||e.name)));
+}
+
 let content;
 let enBank = null; // английский банк заданий (content/english.json)
 let nextSubj = null; // предмет ближайшего занятия: 'ru' | 'en'
@@ -132,17 +206,24 @@ function openSessionWindow(subject) {
   session = { subject: subj, started: Date.now(), tasks: 0, found: 0, total: 0, coins: 0, falseHits: 0, missedRules: [], solved: false, vacation: false, words: 0, wordsOk: 0, intercept: false, arrest: null, items: [], levelFrom: adaptState(subj).level };
   allowSessionClose = false;
   sessionWin = new BrowserWindow({
-    fullscreen: true, frame: false, alwaysOnTop: true, skipTaskbar: false, closable: true, minimizable: false,
+    fullscreen: !PILOT, frame: PILOT, alwaysOnTop: !PILOT, width: 940, height: 800, skipTaskbar: false, closable: true, minimizable: PILOT,
     backgroundColor: '#1d1a24', show: false, webPreferences: webPrefs(),
   });
-  sessionWin.setAlwaysOnTop(true, 'screen-saver');
+  if (!PILOT) sessionWin.setAlwaysOnTop(true, 'screen-saver');
   sessionWin.setMenuBarVisibility(false);
   sessionWin.loadFile(path.join(RENDERER, subj === 'en' ? 'session-en.html' : 'session.html'));
   sessionWin.once('ready-to-show', () => { sessionWin.show(); sessionWin.focus(); });
   // Закрыть окно занятия можно только кнопкой «Вернуться в игру» или из трея по PIN.
-  sessionWin.on('close', (e) => { if (!allowSessionClose) e.preventDefault(); });
-  sessionWin.on('blur', () => { if (sessionWin && !allowSessionClose) setTimeout(() => sessionWin && sessionWin.focus(), 150); });
-  sessionWin.on('closed', () => { sessionWin = null; });
+  sessionWin.on('close', (e) => { if (!PILOT && !allowSessionClose) e.preventDefault(); });
+  if (!PILOT) sessionWin.on('blur', () => { if (sessionWin && !allowSessionClose) setTimeout(() => sessionWin && sessionWin.focus(), 150); });
+  sessionWin.on('closed', () => {
+    sessionWin = null;
+    if (PILOT) {
+      if (!allowSessionClose) scheduler.finish();
+      if (settingsWin) settingsWin.webContents.send('settings:changed');
+      else app.quit();
+    }
+  });
   buildTray();
   if (settingsWin) settingsWin.webContents.send('settings:changed');
 }
@@ -166,7 +247,10 @@ function openSettings() {
     backgroundColor: '#1d1a24', webPreferences: webPrefs(),
   });
   settingsWin.loadFile(path.join(RENDERER, 'settings.html'));
-  settingsWin.on('closed', () => { settingsWin = null; });
+  settingsWin.on('closed', () => {
+    unlocked = false; settingsWin = null;
+    if (PILOT && !sessionWin) app.quit();
+  });
 }
 
 // ---------- трей ----------
@@ -177,6 +261,7 @@ function trayIcon() {
 }
 
 function buildTray() {
+  if (PILOT) return;
   if (!tray) {
     tray = new Tray(trayIcon());
     tray.setToolTip(`Детектив Ошибкин ${app.getVersion()}`);
@@ -348,9 +433,11 @@ function adaptSummary() {
 
 function publicProfile() {
   const p = store.profile;
-  return { coins: p.coins, total: p.total, stats: p.stats, drillIndex: p.drillIndex, lastCase: p.lastCase, seenCases: p.seenCases || [], lastReport: p.lastReport || null, vacationPending: p.vacationPending, cleanCases: p.cleanCases, sessions: p.sessions, log: (p.log || []).slice(-60) };
+  core.migrate(p,content);
+  return { ruFocus:p.practice?.focus?.until>p.practice?.round?p.practice.focus.rule:curriculum.goal(p.practice||{},'edit')?.rule, ruSeen:p.ruSeen, coins: p.coins, total: p.total, stats: p.stats, drillIndex: p.drillIndex, lastCase: p.lastCase, seenCases: p.seenCases || [], lastReport: p.lastReport || null, vacationPending: p.vacationPending, cleanCases: p.cleanCases, sessions: p.sessions, log: (p.log || []).slice(-60) };
 }
 
+let unlocked = false;
 function registerIpc() {
   ipcMain.on('phone:read', readNow);
   ipcMain.on('phone:later', postpone);
@@ -360,18 +447,72 @@ function registerIpc() {
   });
 
   ipcMain.handle('session:data', () => ({
+    mixed: !!store.settings.ruPractice && session?.subject==='ru',
     content,
     profile: publicProfile(),
     adapt: adaptState('ru'),
     settings: Object.assign(sessionWindow(), { difficulty: store.settings.difficulty, vacationPrice: store.settings.vacationPrice, childName: store.settings.childName, vacationsLeftToday: Math.max(0, store.settings.vacationsPerDay - store.vacationsToday()) }),
   }));
+  ipcMain.handle('practice:next', (event)=>{
+    if(event.sender!==sessionWin?.webContents||session?.subject!=='ru')throw Error('Нет занятия');
+    const p=store.profile,state=practice.ensure(p);
+    core.migrate(p,content);
+    if(session.pending)return session.pending;
+    const kind=practice.slot(state);
+    if(kind==='edit')return {mode:'edit'};
+    if(kind==='commas')session.pending=practice.punctuationTask(state,p.ruSeen);
+    else session.pending=practice.plan(state,Date.now(),p.ruSeen).find(t=>
+      kind==='grammar'?t.mode==='grammar':t.mode!=='grammar');
+    session.pending=curriculum.pick(state,kind,p.ruSeen,session.pending);
+    return session.pending||{mode:'edit'};
+  });
+  ipcMain.handle('practice:save', (event, payload) => {
+    if (event.sender !== sessionWin?.webContents || session?.subject !== 'ru') throw Error('Нет занятия');
+    const task=session.pending;
+    const { attempts, mode, firstMs, seconds, plays } = payload;
+    if (!task || task.text !== payload.text || !(task.mode === mode || (mode === 'visual' && task.mode === 'audio')) ||
+        !Array.isArray(attempts) || !attempts.length || attempts.length > 4 ||
+        attempts.some(v => typeof v !== 'string' || v.length > 240)) throw Error('Некорректный ответ');
+    const p = store.profile;
+    core.mark(p,task.text);
+    const state=practice.ensure(p);
+    (state.archive||=[]).push({at:Date.now(),text:task.text,ask:task.ask,mode});
+    const generated=state.extra?.find(t=>t.text===task.text);
+    if(generated)generated.usedAt=Date.now();
+    const result = practice.record(practice.ensure(p), task, attempts, mode, Date.now(),
+      { session: session.started, firstMs, seconds, plays, position: session.tasks + 1 });
+    curriculum.note(state,task.mode==='grammar'||task.mode==='commas'?task.mode:'writing',task.rule,task.word,result.stage===0,task.answer);
+    session.pending=null;
+    state.mix=(state.mix||0)+1;
+    const points=n=>n===0?15:n>0?10:0;
+    const coins=mode==='commas'||result.coverage&&!result.coverage.complete?points(result.stage):result.punctuation&&result.punctuation.first!==null?
+      Math.round((points(result.spelling)+points(result.punctuation.stage))/2):points(result.spelling);
+    if(task.mode!=='grammar'&&mode!=='commas'){
+      const metrics=session.dictationScores||={words:0,wordsFirst:0,commas:0,commasFirst:0};
+      metrics.words+=result.coverage.written;
+      metrics.wordsFirst+=result.coverage.correct;
+      metrics.expected=(metrics.expected||0)+result.coverage.total;
+      if(result.punctuation&&result.punctuation.first!==null){
+        metrics.commas++;metrics.commasFirst+=Number(result.punctuation.first);
+      }
+    }
+    session.completedPractice = (session.completedPractice || 0) + 1;
+    session.practiceFirst = (session.practiceFirst || 0) + Number(result.stage === 0);
+    session.tasks++;
+    session.coins += coins;
+    p.coins += coins;
+    p.total += coins;
+    store.saveProfile();
+    return { profile: publicProfile(), coins };
+  });
   // Ответы и время шага: { subject, items: [0..1], key: 'ru:case', sec }. Возвращает { state, change }.
   ipcMain.handle('adapt:report', (_e, r) => {
     const subject = r && r.subject === 'en' ? 'en' : 'ru';
     const p = store.profile;
     let a = adaptState(subject);
     const items = Array.isArray(r.items) ? r.items.slice(0, 50) : [];
-    const res = adaptive.record(a, subject, items, Date.now(), store.settings.difficulty);
+    const res = adaptive.record(a, subject, items, Date.now(), store.settings.difficulty, subject === 'ru' && session?.levelChanged);
+    if (session && res.change) session.levelChanged = true;
     a = res.state;
     if (r.key && /^(ru|en):[\w+]+$/.test(r.key) && Number(r.sec) > 0) a = adaptive.noteTime(a, r.key, r.sec);
     p.adapt[subject] = a;
@@ -387,6 +528,20 @@ function registerIpc() {
     p.coins += r.coins; p.total += r.coins;
     if (r.clean) p.cleanCases++;
     p.stats = r.statsAfter || p.stats;
+    if(store.settings.ruPractice){const state=practice.ensure(p);state.mix=(state.mix||0)+1;}
+    if(r.sourceText){
+      core.mark(p,r.sourceText);
+      (practice.ensure(p).archive||=[]).push({at:Date.now(),mode:'edit',text:core.parse(r.sourceText).map(t=>t.right||t.text).join('')});
+    }
+    if (r.trace?.length) {
+      const state = practice.ensure(p);
+      const target=curriculum.goal(state,'edit');
+      const checked=r.trace.filter(t=>t.rule===target?.rule);
+      if(checked.length)curriculum.note(state,'edit',target.rule,null,checked.every(t=>t.stage===0));
+      state.history = state.history.concat(r.trace.map(t => ({
+        ...t, mode: 'edit', at: Date.now(), session: session.started, position: session.tasks + 1
+      }))).slice(-600);
+    }
     const caseTitles = (r.caseTitles || []).concat(r.caseTitle ? [r.caseTitle] : []);
     const drillRules = (r.drillRules || []).concat(r.drillRule ? [r.drillRule] : []);
     caseTitles.forEach((t) => {
@@ -459,6 +614,7 @@ function registerIpc() {
     const acc = session.items.length ? Math.round((session.items.reduce((a, b) => a + b, 0) / session.items.length) * 100) : null;
     session.acc = acc;
     session.seconds = Math.round((Date.now() - session.started) / 1000);
+    if (session.completedPractice) session.writing = { total: session.completedPractice, first: session.practiceFirst };
     session.level = adaptState(session.subject).level;
     session.levelMax = adaptive.maxLevel(session.subject);
     const entry = { day: dayKey(new Date()), subject: session.subject, minutes: session.minutes, seconds: session.seconds, found: session.found, total: session.total, coins: session.coins, tasks: session.tasks, acc, answers: session.items.length, level: session.level };
@@ -466,6 +622,9 @@ function registerIpc() {
       Object.assign(entry, { words: session.words, wordsOk: session.wordsOk });
       p.en = english.applyResult(enBank, p.en, { sessionEnd: true }, Date.now()).pen;
     }
+    if(session.dictationScores)entry.dictationScores=session.dictationScores;
+    if (session.writing) entry.writing = session.writing;
+    entry.interrupted = entry.seconds > Math.max(600, sessionWindow().sessionMaxSec + 120);
     p.log = (p.log || []).concat([entry]).slice(-200);
     store.saveProfile();
     log(`Занятие окончено (${session.subject}): дел ${session.tasks}, улик ${session.found} из ${session.total}${session.subject === 'en' ? `, слов ${session.wordsOk} из ${session.words}` : ''}`);
@@ -481,18 +640,87 @@ function registerIpc() {
   });
 
   // Окно настроек. Всё, что меняет настройки, требует PIN.
-  let unlocked = false;
-  ipcMain.handle('settings:state', () => ({
+  ipcMain.handle('settings:state', (event) => ({
+    pilot: PILOT,
+    automation: unlocked&&event.sender===settingsWin?.webContents?automation?.info():null,
+    practice: unlocked && event.sender === settingsWin?.webContents ? practice.ensure(store.profile) : null,
     unlocked: unlocked || !store.hasPin(), settings: store.publicSettings(), profile: publicProfile(), inSession: !!sessionWin,
     contentVersion: content.version, casesTotal: content.cases.length, logFile: path.join(app.getPath('userData'), 'oshibkin.log'),
     appVersion: app.getVersion(), rules: content.rules, english: englishSummary(), adapt: adaptSummary(), nextSubject: nextSubj || chooseSubject(),
   }));
   ipcMain.handle('settings:unlock', (_e, pin) => (unlocked = store.checkPin(pin)));
   const guard = (fn) => (...a) => { if (!(unlocked || !store.hasPin())) throw new Error('Нужен PIN'); return fn(...a); };
+  ipcMain.handle('practice:words', guard((event, {word, rule, remove}) => {
+    if (event.sender !== settingsWin?.webContents || sessionWin) throw Error('Дождитесь окончания занятия.');
+    const state = practice.ensure(store.profile);
+    if (remove) state.words = state.words.filter(w => w.word !== word);
+    else {
+      const item = practice.add(state, word, rule);
+      Object.assign(item, {rule, due:0, box:0});
+    }
+    store.saveProfile();
+    return state;
+  }));
+  ipcMain.handle('practice:cycle',guard(async event=>{
+    if(!unlocked||event.sender!==settingsWin?.webContents||!automation)throw Error('Проверка доступна родителю после ввода PIN.');
+    log('DeepSeek · нажата кнопка проверки цикла');
+    try{
+      if(sessionWin)throw Error('Дождитесь окончания занятия.');
+      const result=await automation.tick(scheduled,true);
+      log('DeepSeek · проверка завершена, запросов '+result.calls);
+      return result;
+    }catch(e){
+      const text=/^(Цикл уже|Дождитесь|Сначала сохраните|Настройки изменены)/.test(e.message)?e.message:'Сбой локальной проверки · '+(e.code||e.name);
+      log('DeepSeek · '+text);
+      automation.event(text);
+      throw Error(text);
+    }
+  }));
+  ipcMain.handle('practice:auto',guard((event,patch)=>{
+    if(!unlocked||event.sender!==settingsWin?.webContents||!automation)throw Error('Настройки DeepSeek недоступны');
+    const info=patch?automation.configure(patch):automation.info();
+    if(patch)checkSchedule();
+    return info;
+  }));
+  ipcMain.handle('practice:advice', guard(async (event, {key, apply, word, phrase, weekly, generate}) => {
+    if (event.sender !== settingsWin?.webContents) throw Error('Только для родителя');
+    const state = practice.ensure(store.profile);
+    let request;
+    if(generate||(!apply&&phrase===undefined)){
+      if(!automation)throw Error('Хранилище DeepSeek недоступно');
+      ({key,request}=automation.client(key));
+    }
+    if(generate||(word&&phrase===undefined)){
+      const single=word&&state.words.find(w=>w.word===word);
+      if(word&&!single)throw Error('Сначала добавьте слово.');
+      return compose(state,key,request,single);
+
+    }
+    if (word) {
+      const item = state.words.find(w=>w.word===word);
+      if (!item) throw Error('Сначала добавьте слово в словарь.');
+
+      const checked=phrase?advisor.sentence(item.word,phrase):'';
+      if(checked&&!core.fresh(store.profile,checked))throw Error('Эта фраза уже встречалась. Выберите другую.');
+      item.phrase=checked;
+      item.due = 0;
+      store.saveProfile();
+      return state;
+    }
+    if (apply) {
+      if (!Object.hasOwn(practice.labels, apply)) throw Error('Неизвестная тема');
+      state.focus = { rule:apply, until:state.round+5 };
+      store.saveProfile();
+      return state;
+    }
+    const advice=await advisor.analyze(state,key,request,weekly);
+    if(weekly&&state===store.profile.practice)saveWeek(state,advice);
+    return advice;
+  }));
   ipcMain.handle('settings:save', guard((_e, patch) => {
     const s = store.saveSettings(patch);
     scheduler.setSettings(schedulerSettings());
-    app.setLoginItemSettings({ openAtLogin: !!s.autostart });
+    if (!PILOT) app.setLoginItemSettings({ openAtLogin: !!s.autostart });
     return store.publicSettings();
   }));
   ipcMain.handle('settings:pin', guard((_e, pin) => { store.setPin(pin); unlocked = true; return true; }));
@@ -505,7 +733,7 @@ function registerIpc() {
   ipcMain.handle('settings:telegramTest', guard(() => report('проверка', `Детектив Ошибкин на связи. Отчёты о занятиях (${store.settings.childName}) будут приходить сюда.`)));
   ipcMain.handle('settings:stopSession', guard(() => { if (sessionWin) { session.minutes = 0; closeSessionWindow(); } return true; }));
   ipcMain.handle('settings:startNow', guard((_e, subject) => { startNow(subject); return true; }));
-  ipcMain.handle('settings:checkUpdates', guard(async () => { await checkUpdates(); return content.version; }));
+  ipcMain.handle('settings:checkUpdates', guard(async () => { if (!PILOT) await checkUpdates(); return content.version; }));
   ipcMain.handle('settings:resetProgress', guard(() => {
     store.profile = JSON.parse(JSON.stringify(PROFILE_DEFAULTS));
     store.saveProfile();
@@ -521,8 +749,49 @@ app.on('second-instance', openSettings);
 app.on('window-all-closed', () => {}); // живём в трее, без окон не выходим
 
 app.whenReady().then(() => {
-  if (process.platform === 'win32') app.setAppUserModelId('ru.gramma.oshibkin');
+  if (process.platform === 'win32') app.setAppUserModelId(PILOT ? 'ru.gramma.oshibkin.pilot' : 'ru.gramma.oshibkin');
   store = new Store(app.getPath('userData'));
+  if(advisor.screenExisting(store.profile.practice)){
+    const backup=path.join(store.dir,'progress.before-046.json');
+    if(!fs.existsSync(backup)&&fs.existsSync(store.profileFile))fs.copyFileSync(store.profileFile,backup,fs.constants.COPYFILE_EXCL);
+    store.saveProfile();
+  }
+  if(practice.repair(store.profile.practice)){
+    const backup=path.join(store.dir,'progress.before-047.json');
+    if(!fs.existsSync(backup)&&fs.existsSync(store.profileFile))fs.copyFileSync(store.profileFile,backup,fs.constants.COPYFILE_EXCL);
+    store.saveProfile();
+  }
+  const practiceState=store.profile.practice;
+  if(practiceState&&!practiceState.upgraded048){
+    const backup=path.join(store.dir,'progress.before-048.json');
+    if(!fs.existsSync(backup)&&fs.existsSync(store.profileFile))fs.copyFileSync(store.profileFile,backup,fs.constants.COPYFILE_EXCL);
+    const latest=practiceState.reports?.at(-1);
+    if(latest&&latest.at>Date.now()-7*86400000)
+      practiceState.course=curriculum.create(practiceState,latest,advisor.report(practiceState,true),latest.at);
+    const prior=[];
+    for(const item of practiceState.extra||[]){
+      if(item.excluded)continue;
+      const match=prior.find(x=>advisor.similar(x.text,item.text));
+      if(!item.usedAt&&match){
+        item.excluded=true;
+        advisor.reject(practiceState,item,'Повтор ситуации из «'+match.text+'»');
+      }else prior.push(item);
+    }
+    practiceState.upgraded048=true;
+    store.saveProfile();
+  }
+  if(practiceState&&!practiceState.upgraded049){
+    const backup=path.join(store.dir,'progress.before-049.json');
+    if(!fs.existsSync(backup)&&fs.existsSync(store.profileFile))fs.copyFileSync(store.profileFile,backup,fs.constants.COPYFILE_EXCL);
+    advisor.upgrade049(practiceState);
+    store.saveProfile();
+  }
+  if(practiceState&&!practiceState.upgraded050){
+    const backup=path.join(store.dir,'progress.before-050.json');
+    if(!fs.existsSync(backup)&&fs.existsSync(store.profileFile))fs.copyFileSync(store.profileFile,backup,fs.constants.COPYFILE_EXCL);
+    advisor.upgrade050(practiceState);
+    store.saveProfile();
+  }
   content = updater.loadContent(app.getPath('userData'), path.join(ROOT, 'content', 'content.json'));
   try {
     enBank = updater.loadEnglish(app.getPath('userData'), path.join(ROOT, 'content', 'english.json'));
@@ -530,7 +799,23 @@ app.whenReady().then(() => {
     enBank = null;
     log('Английский банк не загрузился: ' + e.message);
   }
+  try{
+    automation=new (require('./automation').Automation)(store.dir,require('electron').safeStorage);
+    if(automation.info().saved){
+      try{automation.client();log('DeepSeek · сохранённый ключ доступен локально');}
+      catch{log('DeepSeek · ключ недоступен');}
+    }
+    setInterval(checkSchedule,15*60000);
+    setTimeout(checkSchedule,1000);
+  }catch{log('Автоматизация DeepSeek отключена. Проверьте локальные настройки.');}
   scheduler = new Scheduler(schedulerSettings(), { activeSec: store.profile.activeSec });
+  if (PILOT) {
+    velo = { set() {} };
+    store.settings.autostart = false;
+    registerIpc();
+    openSettings();
+    return;
+  }
   velo = new VeloLink();
   velo.set('idle');
   appUpdates = updater.setupAppUpdates(log, () => !!sessionWin || scheduler.state !== 'play');

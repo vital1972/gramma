@@ -17,6 +17,8 @@
   const maxSec = cfg.sessionMaxSec || 180;
   const diff = Number(cfg.difficulty) || 1;
   const elapsed = () => (Date.now() - S.started) / 1000;
+
+  S.writing = [];
   // Ответы и время шага уходят в main-процесс: там уровень сохраняется между занятиями.
   async function report(items, key, sec) {
     const r = await api.invoke('adapt:report', { subject: 'ru', items, key, sec });
@@ -120,6 +122,10 @@
       if (i == null) return;
       const t = toks[i];
       const v = $('editIn').value;
+      if (t.t === 'e' && core.norm(v) !== core.norm(t.text)) {
+        t.firstMs ??= Date.now() - T.opened;
+        t.inputs = (t.inputs || []).concat(v.slice(0, 80)).slice(0, 4);
+      }
       if (core.norm(v) === core.norm(t.text)) {
         if (t.t === 'e') { toast('Здесь правда ошибка! Какую букву надо поменять?', 'warn'); return; }
         close();
@@ -182,6 +188,11 @@
     if (T.hint && L.freeHint) r.clean = false;
     const statsAfter = core.applyStats(profile.stats, T.toks);
     profile = await api.invoke('session:task', {
+      sourceText:task.text, trace: T.errs.map(e => ({
+        text:e.right, rule:e.rule, hinted:!!e.hinted, firstMs:e.firstMs,
+        attempts:e.inputs || [], stage:e.state !== 'ok' ? -1 : e.hinted ? 3 : e.tries ? 1 : 0,
+        missed:e.state === 'none', tries:e.tries
+      })),
       caseTitles: task.caseTitles || [], drillRules: task.drillRules || [],
       coins: r.coins, found: r.found, total: r.total, falseHits: T.falseHits,
       statsAfter, reviewRules: r.reviewRules, clean: r.clean,
@@ -256,8 +267,23 @@
 
   // Следующее дело. После разбора — короткое дело на самое слабое из пропущенных правил,
   // иначе — записка по текущему уровню. Дела идут, пока занятие укладывается в 2–3 минуты.
-  function nextTask(missedRules) {
-    const t = elapsed();
+  async function nextTask(missedRules) {
+    const t=elapsed();
+    if(data.mixed){
+      if(!AD.shouldContinue({elapsed:t,est:18,minSec,maxSec,tasks:S.n}))
+        return showResult(!S.missedRules.length&&S.writing.every(x=>x===0));
+      const task=await api.invoke('practice:next');
+      if(task.mode!=='edit'){
+        S.n++;
+        return window.runPractice(task,{card,esc,api,done(result,stage){
+          if(!result)return showResult(false);
+          profile=result.profile;
+          S.coins+=result.coins;
+          S.writing.push(stage);
+          nextTask([]);
+        }});
+      }
+    }
     if (missedRules.length && AD.shouldContinue({ elapsed: t, est: AD.estTime(adapt, 'ru:drill'), minSec, maxSec, tasks: S.n })) {
       const sorted = missedRules.slice().sort((a, b) => core.ruleWeight(profile.stats, b) - core.ruleWeight(profile.stats, a));
       for (const r of sorted) {
@@ -270,10 +296,11 @@
       }
     }
     const kind = AD.nextRuKind(adapt, { elapsed: t, minSec, maxSec, tasks: S.n, difficulty: diff });
-    if (!kind) return showResult(!S.missedRules.length);
-    const task = core.buildTask(data.content, profile, kind, null, S.drilled);
+    if (!kind&&!data.mixed) return showResult(!S.missedRules.length && S.writing.every(x => x === 0));
+    const task = core.buildTask(data.content,profile,kind||'drill',null,S.drilled);
+    if(!task)return showResult(!S.missedRules.length && S.writing.every(x=>x===0));
     S.drilled = S.drilled.concat(task.drillRules);
-    task.kind = kind;
+    task.kind = kind||'drill';
     return showIntro(task);
   }
 
@@ -299,12 +326,13 @@
           : `В копилке ${profile.coins}. Сегодня отпусков больше нет, приходи завтра.`;
     const say = solved
       ? 'Все улики собраны, ни одного промаха! Возвращайся в игру.'
-      : 'Безграмотный пока ушёл, но мы знаем его почерк. Слабые правила я буду давать чаще.';
+      : 'Мы разобрали трудные места. В следующий раз проверим их ещё раз.';
     card(`
       <div class="case-head"><h2>${solved ? 'Дела раскрыты!' : `На сегодня хватит, ${esc(cfg.childName || 'сыщик')}`}</h2><span class="pill">${esc(rank.n)}</span></div>
       <div class="det"><div class="ava">Д.О.</div><div class="say">${say}</div></div>
       ${promoted ? `<div class="rule" style="text-align:center"><div class="villain">Приказ по управлению сыска</div><h3>Присвоено звание «${esc(rank.n)}»!</h3><div>Поздравляю, ${esc(cfg.childName || 'сыщик')}. Так держать!</div></div>` : ''}
       <div class="stats">
+        ${S.writing.length ? '<div class="stat"><div class="v">' + S.writing.filter(x=>x===0).length + ' из ' + S.writing.length + '</div><div class="k">письмо и грамматика с первого раза</div></div>' : ''}
         <div class="stat"><div class="v">${S.found} из ${S.total}</div><div class="k">улик найдено</div></div>
         <div class="stat"><div class="v">+${S.coins}</div><div class="k">коинов за занятие</div></div>
         <div class="stat"><div class="v">${S.n}</div><div class="k">${S.n === 1 ? 'дело' : 'дела'} · около ${mins} мин</div></div>

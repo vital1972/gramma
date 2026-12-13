@@ -7,7 +7,7 @@
   const NUM = ['intervalMin', 'sessionMinMin', 'sessionMaxMin', 'difficulty', 'warnSec', 'postponeSec', 'postponeLimit', 'idleStartSec', 'maxWaitPauseSec', 'vacationPrice', 'vacationsPerDay',
     'ratioRu', 'ratioEn', 'weekendRatioRu', 'weekendRatioEn', 'enNewWords', 'speechRate'];
   const TEXT = ['childName', 'quietFrom', 'quietTo', 'reportChannel', 'telegramToken', 'telegramChatId', 'vkToken', 'vkPeerId', 'maxToken', 'maxUserId', 'dailyReportAt', 'subjectMode', 'firstSubject', 'enWordDirection'];
-  const BOOL = ['reportEachSession', 'autostart', 'voiceOn'];
+  const BOOL = ['reportEachSession', 'autostart', 'voiceOn', 'ruPractice'];
   const TIME = ['quietFrom', 'quietTo', 'dailyReportAt'];
   let state = null;
 
@@ -20,6 +20,13 @@
 
   async function load() {
     state = await api.invoke('settings:state');
+    if (state.pilot) {
+      document.title = 'Ошибкин · Тестовая сборка 0.4';
+      $('checkUpdates').disabled = $('autostart').disabled = true;
+      $('pilotNote').hidden = false;
+      const actions=$('startRu').closest('.row');
+      if(actions) $('main').querySelector('header').after(actions);
+    }
     const needPin = !state.settings.hasPin;
     $('lock').hidden = state.unlocked && !needPin;
     $('main').hidden = !$('lock').hidden;
@@ -64,6 +71,7 @@
   }
 
   function report() {
+    window.practicePanel(state.practice, api,state.automation);
     const p = state.profile;
     const R = core.rankOf(p.total, p.stats);
     const { rank, next } = R;
@@ -104,7 +112,7 @@
       const d = days[x.day] || (days[x.day] = { ru: 0, en: 0, found: 0, total: 0, words: 0, wordsOk: 0, coins: 0, minutes: 0, accSum: 0, answers: 0 });
       if (x.subject === 'en') d.en++; else d.ru++;
       ['found', 'total', 'words', 'wordsOk', 'coins'].forEach((k) => { d[k] += x[k] || 0; });
-      d.minutes += x.seconds ? x.seconds / 60 : (x.minutes || 0);
+      if (!(x.interrupted ?? (x.seconds > 600))) d.minutes += x.seconds ? x.seconds / 60 : (x.minutes || 0);
       if (x.acc != null && x.answers) { d.accSum += x.acc * x.answers; d.answers += x.answers; }
     });
     $('log').innerHTML = '';
@@ -226,7 +234,7 @@
   };
   ['pinIn', 'pin2In'].forEach((id) => { $(id).onkeydown = (e) => { if (e.key === 'Enter') $('pinOk').click(); }; });
 
-  $('lockBtn').onclick = () => { api.send('settings:lock'); load(); };
+  $('lockBtn').onclick = () => { $('ruKey').value = ''; api.send('settings:lock'); load(); };
 
   $('save').onclick = async () => {
     try {
@@ -329,6 +337,7 @@
   };
   twice('reset', 'Сбросить прогресс', async () => {
     state.profile = await api.invoke('settings:resetProgress');
+    state.practice = null;
     report();
     say('actToast', 'Прогресс сброшен', 'good');
   });

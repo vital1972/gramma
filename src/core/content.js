@@ -65,15 +65,37 @@
   // Вес правила: чем чаще ошибается, тем чаще правило попадается.
   function ruleWeight(stats, rule) {
     const st = (stats && stats[rule]) || { ok: 0, miss: 0 };
-    const w = 1 + st.miss * 2 - st.ok * 0.5;
-    return Math.max(0.3, w);
+    const recent = st.recent || [];
+    const total = st.ok + st.miss;
+    const prior = (st.miss + 1) / (total + 5);
+    const risk = (recent.reduce((n, x) => n + x, 0) + prior * 4) / (recent.length + 4);
+    return 1 + 10 * risk * risk;
   }
 
   // Первое дело занятия. Дела не повторяются, пока не пройдены все (кроме трёх последних
   // запасных); среди непройденных чаще выпадают дела со «слабыми» правилами.
+  function keys(text){
+    return parse(text).map(x=>x.right||x.text).join('').split(/[.!?…\n]+/)
+      .map(t=>t.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim()).filter(Boolean);
+  }
+  function fresh(profile,text){
+    return !keys(text).some(k=>Object.hasOwn(profile?.ruSeen||{},k));
+  }
+  function mark(profile,text){
+    for(const k of keys(text))(profile.ruSeen||={})[k]=1;
+  }
+  function migrate(profile,content){
+    if(profile.ruSeen)return;
+    profile.ruSeen={};
+    for(const x of profile.practice?.history||[])if(x.mode!=='edit')mark(profile,x.text);
+    for(const c of content.cases)if(profile.seenCases?.includes(c.title))mark(profile,c.text);
+    for(const [rule,list] of Object.entries(content.drills||{}))
+      for(const text of list.slice(0,profile.drillIndex?.[rule]||0))mark(profile,text);
+  }
   function pickCase(content, profile, rnd) {
     const random = rnd || Math.random;
-    const cases = content.cases;
+    const cases = profile?.ruSeen?content.cases.filter(c=>fresh(profile,c.text)):content.cases;
+    if(!cases.length)return null;
     const stats = profile && profile.stats;
     const last = profile && profile.lastCase;
     const seen = (profile && profile.seenCases) || [];
@@ -83,6 +105,9 @@
     let pool = cases.filter((c) => !recent.has(c.title));
     if (!pool.length) pool = cases.filter((c) => c.title !== last);
     if (!pool.length) pool = cases;
+    const focus=profile?.ruFocus;
+    const preferred=focus&&pool.filter(c=>errorsOf(c.text).some(e=>e.rule===focus));
+    if(preferred?.length)pool=preferred;
     const w = pool.map((c) => errorsOf(c.text).reduce((s, e) => s + ruleWeight(stats, e.rule), 0));
     let r = random() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < pool.length; i++) {
@@ -102,6 +127,10 @@
     const list = (content.drills && content.drills[rule]) || [];
     if (!list.length) return null;
     const used = (profile && profile.drillIndex && profile.drillIndex[rule]) || 0;
+    if(profile?.ruSeen){
+      const index=list.findIndex(text=>fresh(profile,text));
+      return index<0?null:{rule,text:list[index],index};
+    }
     return { rule, text: list[used % list.length], index: used % list.length };
   }
 
@@ -109,10 +138,11 @@
   function pickDrillRule(content, profile, rnd, exclude) {
     const random = rnd || Math.random;
     const stats = profile && profile.stats;
-    let rules = Object.keys(content.drills || {}).filter((r) => (content.drills[r] || []).length);
+    let rules = Object.keys(content.drills || {}).filter((r) => pickDrill(content,profile,r));
     const left = rules.filter((r) => !(exclude || []).includes(r));
     if (left.length) rules = left;
     if (!rules.length) return null;
+    if(rules.includes(profile?.ruFocus))return profile.ruFocus;
     const w = rules.map((r) => ruleWeight(stats, r));
     let x = random() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < rules.length; i++) {
@@ -129,6 +159,7 @@
     const random = rnd || Math.random;
     const parts = String(kind || 'case').split('+');
     const p = Object.assign({}, profile, { seenCases: ((profile && profile.seenCases) || []).slice(), drillIndex: Object.assign({}, profile && profile.drillIndex) });
+    if(p.ruSeen)p.ruSeen={...p.ruSeen};
     const out = { title: '', intro: '', texts: [], caseTitles: [], drillRules: [] };
     parts.forEach((part) => {
       if (part === 'drill') {
@@ -136,11 +167,14 @@
         const d = rule && pickDrill(content, p, rule);
         if (!d) return;
         p.drillIndex[rule] = (p.drillIndex[rule] || 0) + 1;
+        if(p.ruSeen)mark(p,d.text);
         out.texts.push(d.text);
         out.drillRules.push(rule);
         if (!out.title) { out.title = 'Короткое дело'; out.intro = 'Безграмотный черкнул пару строк.'; }
       } else {
         const c = pickCase(content, p, random);
+        if(!c)return;
+        if(p.ruSeen)mark(p,c.text);
         p.lastCase = c.title;
         p.seenCases = rememberCase(p.seenCases, c.title);
         out.texts.push(c.text);
@@ -151,6 +185,10 @@
     });
     if (!out.texts.length) {
       const c = pickCase(content, p, random);
+      if(!c){
+        const rule=pickDrillRule(content,p,random,[]);
+        return rule?buildTask(content,p,'drill',random,[]):null;
+      }
       return { title: c.title, intro: c.intro, text: c.text, caseTitles: [c.title], drillRules: [] };
     }
     // Несколько коротких строк подряд — это уже не одна записка, а её обрывки.
@@ -223,6 +261,7 @@
     const s = Object.assign({}, stats);
     tokens.filter((t) => t.t === 'e').forEach((e) => {
       const st = Object.assign({ ok: 0, miss: 0 }, s[e.rule]);
+      st.recent = (st.recent || []).concat(Number(e.state !== 'ok' || !!e.tries || !!e.hinted)).slice(-20);
       if (e.state === 'ok' && !e.tries) st.ok++;
       else st.miss++;
       s[e.rule] = st;
@@ -230,7 +269,7 @@
     return s;
   }
 
-  const api = { parse, norm, errorsOf, validate, ruleWeight, pickCase, rememberCase, pickDrill, pickDrillRule, buildTask, rankOf, needText, masteredRules, scoreTask, applyStats, RANKS };
+  const api = { keys,fresh,mark,migrate,parse, norm, errorsOf, validate, ruleWeight, pickCase, rememberCase, pickDrill, pickDrillRule, buildTask, rankOf, needText, masteredRules, scoreTask, applyStats, RANKS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OshibkinCore = api;
 })(typeof self !== 'undefined' ? self : this);

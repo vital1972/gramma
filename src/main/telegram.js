@@ -51,6 +51,7 @@ function sessionText(name, s, profile, rules) {
     `+${s.coins} коинов, в копилке ${profile.coins}. Звание: ${rank}.`,
   ];
   if (adaptLine(s)) lines.splice(2, 0, adaptLine(s));
+  if (s.writing) lines.push(`Письмо и грамматика с первой попытки: ${s.writing.first} из ${s.writing.total}.`);
   if (s.missedRules && s.missedRules.length) lines.push(`Разбирали: ${s.missedRules.map((r) => (rules[r] ? rules[r].name : r)).join('; ')}.`);
   if (s.vacation) lines.push('Ребёнок взял «отпуск» на следующее занятие.');
   return lines.join('\n');
@@ -81,7 +82,11 @@ function dailyText(name, log, profile, rules, day, bank) {
   const sum = (arr, k) => arr.reduce((s, x) => s + (x[k] || 0), 0);
   const ru = today.filter((x) => x.subject !== 'en');
   const en = today.filter((x) => x.subject === 'en');
-  const lines = [`Итог дня, ${name}: занятий ${today.length}, ${sum(today, 'minutes')} мин, коинов +${sum(today, 'coins')}.`];
+  const timed = today.filter(t => !(t.interrupted ?? (t.seconds > 600)));
+  const lines = [`Итог дня, ${name}: занятий ${today.length}, ${sum(timed, 'minutes')} мин, коинов +${sum(today, 'coins')}.`];
+  if (timed.length < today.length) lines.push('Длительные паузы исключены из времени занятий.');
+  const writing = today.map(t => t.writing).filter(Boolean);
+  if (writing.length) lines.push(`Письмо и грамматика с первой попытки: ${sum(writing, 'first')} из ${sum(writing, 'total')}.`);
   const acc = (arr) => {
     const n = sum(arr.filter((x) => x.acc != null), 'answers');
     return n ? `, верных ответов ${Math.round(arr.reduce((a, x) => a + (x.acc != null ? x.acc * (x.answers || 0) : 0), 0) / n)} %` : '';

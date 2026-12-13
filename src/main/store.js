@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const SETTINGS_DEFAULTS = {
   childName: 'Лева',
   intervalMin: 15,
+  ruPractice: true,
   warnSec: 120,
   postponeSec: 120,
   postponeLimit: 1,

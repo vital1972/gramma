@@ -36,6 +36,7 @@
 </style>
 </head>
 <body>
+  <p class="wrap" id="pilotNote" style="color:var(--lamp);margin-bottom:14px" hidden>Тестовая версия · отдельный профиль. Таймер и обновления отключены. При первом запуске создайте отдельный PIN.</p>
 <div class="wrap">
   <section class="pin" id="lock" hidden>
     <h2 id="lockTitle">Введите PIN родителя</h2>
@@ -60,6 +61,53 @@
         <table><thead><tr><th>День</th><th>Русский</th><th>Англ.</th><th>Улик найдено</th><th>Слов верно</th><th>Точность</th><th>Коинов</th><th>Минут</th></tr></thead><tbody id="log"></tbody></table>
       </section>
 
+      <section>
+        <h2>Личный словарь и письмо</h2>
+        <label class="check"><input type="checkbox" id="ruPractice"> Чередовать диктанты, пунктуацию, грамматику и детективные дела</label>
+        <p class="help">Переключатель действует после сохранения настроек. Слово добавляется сразу. Введите правильную форму из диктанта. Повторное добавление возобновит тренировки.</p>
+        <div class="grid"><label class="field">Слово<input id="ruWord" maxlength="45" placeholder="путешественники"></label>
+        <label class="field">Тема<select id="ruRule"></select></label></div>
+        <div class="row"><button class="btn-main" id="ruAdd">Добавить в словарь</button><span id="ruMessage"></span></div>
+        <div id="ruWords" style="max-height:240px;overflow:auto"></div>
+        <div id="ruSummary"></div>
+        <details><summary>Последние ответы и подсказки</summary><div id="ruHistory"></div></details>
+          <p class="help">Проверка использует сохранённый ключ и месячный лимит. Отчёт и новые задания сохранятся. Даты расписания останутся прежними. До 7 запросов с учётом повторов.</p>
+          <button id="ruCycle" class="btn-main">Проверить автоматический цикл сейчас</button>
+          <p id="ruCycleResult" role="status" style="white-space:pre-line"></p>
+        <details open><summary>Индивидуальный план на неделю</summary><div id="ruCourse"></div></details>
+        <details><summary>История индивидуальных планов</summary><div id="ruPastCourses"></div></details>
+        <details><summary>Журнал DeepSeek</summary><div id="cycleLog" style="max-height:260px;overflow:auto"></div></details>
+        <details><summary>DeepSeek и свои фразы для диктантов</summary>
+          <p class="help">По кнопке или расписанию DeepSeek получит статистику по темам, форматам и занятиям и правильные варианты и ошибки выбора из готового списка и написания трудных слов, в том числе из личного словаря. Для сравнения передаются и предыдущие учебные фразы с этим словом. Набранный вручную текст не передаётся. До трёх запросов генерации и один отдельный запрос редактору. Ключ шифруется Windows и хранится на этом компьютере. Без ключа занятия работают локально.</p>
+          <label class="field">Ключ API<input id="ruKey" type="password" autocomplete="off"></label>
+          <label><input id="ruAuto" type="checkbox"> Отчёт каждые 7 дней и новые задания каждые 14 дней</label>
+          <label class="field">Месячный лимит в центах США (0–50)<input id="ruLimit" type="number" min="0" max="50" step="1" value="50"></label>
+          <p class="help">Каждая попытка резервирует 2 цента, включая ручные запросы и повторы. Максимум 25 запросов в месяц. Это оценка по тарифу Flash. При нуле запросы заблокированы. Пропущенные проверки выполняются при запуске.</p>
+          <button id="ruSaveAuto" class="btn-main">Сохранить ключ и расписание</button>
+          <button id="ruForget" class="btn-ghost">Удалить ключ и выключить расписание</button>
+          <button id="ruRefresh" class="btn-ghost">Обновить статус</button>
+          <p id="ruStatus" style="white-space:pre-line"></p>
+          <details><summary>Еженедельные отчёты</summary><div id="ruReports" style="max-height:300px;overflow:auto"></div></details>
+          <hr>
+          <button id="ruAnalyze" class="btn-ghost">Запросить рекомендацию</button>
+          <button id="ruWeekly" class="btn-ghost">Отчёт за неделю</button>
+          <button id="ruBatch" class="btn-ghost">Создать и добавить задания</button>
+          <p class="help">Отчёт сравнит последние 7 дней с предыдущими семью. Новые задания используют ошибки за доступные 14 дней. Фразы автоматически добавляются после проверки редактором DeepSeek, проверки символов, формата и повторов.</p>
+          <details><summary>История заданий по русскому языку</summary>
+          <select id="ruArchiveType"><option value="generated">Все задания DeepSeek</option><option value="rejected">Отклонённые фразы и причины</option><option value="done">Все выполненные задания</option></select>
+          <input id="ruMonth" type="month" aria-label="Месяц">
+          <button class="btn-ghost" id="ruAllMonths">За всё время</button>
+          <div id="ruArchive" style="max-height:320px;overflow:auto"></div></details>
+          <p id="ruAdvice" style="white-space:pre-line"></p><button id="ruApply" class="btn-main" hidden>Усилить тему на 5 занятий</button>
+          <hr>
+          <label class="field">Слово из словаря<select id="phraseWord"></select></label>
+          <p class="help">Введите свою фразу бесплатно или запросите пример. Для генерации отправляется выбранное слово. Пример автоматически добавится в диктанты.</p>
+          <button class="btn-ghost" id="suggestPhrase">Создать и добавить пример DeepSeek</button>
+          <label class="field">Фраза до 9 слов, с запятой до 12<input id="phrase" maxlength="200"></label>
+          <button class="btn-main" id="acceptPhrase">Сохранить свою фразу</button>
+          <p id="phraseMsg"></p>
+        </details>
+      </section>
       <section>
         <h2>Сложность</h2>
         <div class="grid">
@@ -177,6 +225,8 @@
   </div>
 </div>
 <script src="../core/content.js"></script>
+<script src="../core/practice.js"></script>
+<script src="practice-panel.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

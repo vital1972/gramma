@@ -104,14 +104,14 @@
 
   // Записать ответы (1 — верно, 0 — ошибка, 0.5 — наполовину) и, если набралось достаточно
   // ответов на текущем уровне, сдвинуть уровень. Возвращает { state, change: -1 | 0 | 1 }.
-  function record(stateIn, subject, items, now, difficulty) {
+  function record(stateIn, subject, items, now, difficulty, freezeLevel = false) {
     const s = ensure(JSON.parse(JSON.stringify(stateIn || {})), subject);
     const band = tune(difficulty);
     const clean = (items || []).map(Number).filter((x) => Number.isFinite(x)).map((x) => Math.min(1, Math.max(0, x)));
     s.items = s.items.concat(clean).slice(-KEEP_ITEMS);
     s.since += clean.length;
     let change = 0;
-    if (s.since >= MIN_ITEMS) {
+    if (!freezeLevel && s.since >= MIN_ITEMS) {
       const acc = mean(s.items.slice(-Math.min(s.since, WINDOW)));
       if (acc > band.hi && s.level < maxLevel(subject)) change = 1;
       else if (acc < band.lo && s.level > 1) change = -1;
@@ -127,7 +127,8 @@
   // Время шага: скользящее среднее, чтобы прогноз подстраивался под ребёнка.
   function noteTime(stateIn, key, sec) {
     const s = Object.assign({}, stateIn, { sec: Object.assign({}, (stateIn && stateIn.sec) || {}) });
-    const v = Math.min(600, Math.max(3, Number(sec) || 0));
+    if (!Number.isFinite(sec) || sec > 300) return s;
+    const v = Math.max(3, sec);
     const old = s.sec[key];
     s.sec[key] = old ? Math.round((old * 0.6 + v * 0.4) * 10) / 10 : v;
     return s;

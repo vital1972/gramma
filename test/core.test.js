@@ -108,7 +108,7 @@ test('applyStats считает пойманные и ушедшие', () => {
   errs[0].state = 'ok'; errs[0].tries = 0;
   errs[1].state = 'ok'; errs[1].tries = 1;
   const s = core.applyStats({ x: { ok: 1, miss: 0 } }, tokens);
-  assert.deepStrictEqual(s, { x: { ok: 2, miss: 1 }, y: { ok: 0, miss: 1 } });
+  assert.deepStrictEqual(s, { x: { ok: 2, miss: 1, recent: [0, 1] }, y: { ok: 0, miss: 1, recent: [1] } });
 });
 
 test('rankOf', () => {
