@@ -53,6 +53,16 @@
         <div><h1>Детектив Ошибкин</h1><p class="sub" id="ver"></p></div>
         <button class="btn-ghost" id="lockBtn">Закрыть на PIN</button>
       </header>
+      <section id="updateBox" aria-label="Обновления">
+        <div class="row" style="justify-content:space-between">
+          <strong id="updateText" role="status" aria-live="polite">Обновления программы</strong>
+          <button class="btn-ghost" id="checkUpdates">Проверить обновления</button>
+          <button class="btn-main" id="installUpdate" hidden>Установить сейчас</button>
+        </div>
+        <progress id="updateProgress" max="100" hidden aria-label="Загрузка программы" style="width:100%;accent-color:var(--lamp)"></progress>
+        <div id="updateHint" class="sub" hidden></div>
+        <div id="bankStatus" class="help"></div>
+      </section>
 
       <section>
         <h2>Отчёт</h2>
@@ -211,7 +221,6 @@
           <button class="btn-ghost" id="startRu">Русское дело сейчас</button>
           <button class="btn-ghost" id="startEn">Дело Интерпола сейчас</button>
           <button class="btn-ghost" id="stopSession">Прервать занятие</button>
-          <button class="btn-ghost" id="checkUpdates">Проверить обновления</button>
           <span class="toast" id="actToast"></span>
         </div>
         <div class="row">

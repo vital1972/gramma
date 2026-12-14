@@ -53,6 +53,7 @@
   }
 
   function header() {
+    showUpdate(state.update);
     $('ver').textContent = `Программа ${state.appVersion} · задания v${state.contentVersion}${state.inSession ? ' · идёт занятие' : ''}`;
     $('stopSession').disabled = !state.inSession;
     $('startNow').disabled = state.inSession;
@@ -314,7 +315,58 @@
   startSubj('startRu', 'ru');
   startSubj('startEn', 'en');
   act('stopSession', 'settings:stopSession', 'Занятие прервано');
-  act('checkUpdates', 'settings:checkUpdates', (v) => `Проверено. Задания v${v}`);
+  function showUpdate(u){
+    $('updateBox').hidden=!!state.pilot;
+    if(!u||state.pilot)return;
+    state.update=u;
+    const {phase,version,percent,busy}=u;
+    const ready=phase==='ready';
+    const progress=$('updateProgress');
+    const status={
+      idle:'Обновления программы',
+      checking:'Проверяем наличие обновлений…',
+      current:'Установлена последняя версия '+state.appVersion,
+      available:'Доступна версия '+version+'. Начинаем загрузку…',
+      downloading:'Версия '+version+' · загружено '+percent+'%',
+      ready:'Версия '+version+' готова к установке',
+      installing:'Устанавливаем '+version+'. Программа перезапустится…',
+      error:u.message
+    };
+    $('updateText').textContent=status[phase]||status.idle;
+    $('updateText').style.color=phase==='error'?'#ffab94':'';
+    progress.hidden=!['checking','available','downloading'].includes(phase);
+    if(phase==='downloading')progress.value=percent;
+    else progress.removeAttribute('value');
+    const check=$('checkUpdates');
+    check.hidden=ready||phase==='installing';
+    check.disabled=['checking','available','downloading'].includes(phase);
+    check.textContent=phase==='error'?'Повторить попытку':'Проверить обновления';
+    $('installUpdate').hidden=!ready;
+    $('installUpdate').disabled=busy;
+    $('updateHint').hidden=!ready;
+    $('updateHint').textContent=busy?'Установка доступна после занятия и обратного отсчёта.':
+      'При установке программа перезапустится. Сохраните изменения настроек. Автоматическая установка — после 10 минут простоя.';
+    $('bankStatus').textContent=[u.bankStatus,'Русский v'+u.contentVersion,u.englishVersion?'Английский v'+u.englishVersion:''].filter(Boolean).join(' · ');
+    if(u.contentVersion&&state.contentVersion!==u.contentVersion){
+      state.contentVersion=u.contentVersion;
+      $('ver').textContent='Программа '+state.appVersion+' · задания v'+state.contentVersion+(state.inSession?' · идёт занятие':'');
+    }
+  }
+  async function updateAction(channel){
+    if(!state||state.pilot||$('main').hidden)return;
+    try{showUpdate(await api.invoke(channel));}
+    catch(e){showUpdate({...state.update,phase:'error',message:'Не удалось выполнить действие. Откройте родительский раздел заново.'});}
+  }
+  $('checkUpdates').onclick=()=>{
+    showUpdate({...state.update,phase:'checking'});
+    updateAction('settings:checkUpdates');
+  };
+  $('installUpdate').onclick=()=>{
+    $('installUpdate').disabled=true;
+    updateAction('settings:installUpdate');
+  };
+  api.on('settings:updateStatus',u=>{if(state&&!$('main').hidden)showUpdate(u);});
+  setInterval(()=>{if(state?.update?.phase==='ready')updateAction('settings:updateState');},2500);
 
   $('changePin').onclick = async () => {
     try {

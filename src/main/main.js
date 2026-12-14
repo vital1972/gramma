@@ -359,7 +359,7 @@ function postpone() {
 }
 
 function startNow(subject) {
-  if (watch.active||sessionWin) return;
+  if (watch.active||sessionWin||appUpdates?.snapshot().phase==='installing') return;
   scheduler.forceStart();
   openSessionWindow(subject === 'ru' || (subject === 'en' && enBank) ? subject : chooseSubject());
 }
@@ -382,7 +382,7 @@ function onRing() {
 }
 
 function loop() {
-  if(watch.pauses.size)return;
+  if(watch.pauses.size||appUpdates?.snapshot().phase==='installing')return;
   const now = Date.now();
   const idleSec = powerMonitor.getSystemIdleTime();
   const veloState = velo.readVelo(now);
@@ -429,12 +429,34 @@ function dailyReport(date) {
   report('итог дня', telegram.dailyText(s.childName, store.profile.log, store.profile, content.rules, day, enBank));
 }
 
-async function checkUpdates() {
+let banksRunning=false,bankStatus='';
+function updateSnapshot(){
+  return {...appUpdates?.snapshot(),bankStatus,contentVersion:content.version,englishVersion:enBank?.version};
+}
+function notifyUpdate(){
+  const wc=settingsWin?.webContents;
+  if(wc&&!wc.isDestroyed()&&!wc.isCrashed()&&unlocked)wc.send('settings:updateStatus',updateSnapshot());
+}
+function checkUpdates(){
+  if(!appUpdates)return;
+  void appUpdates.check();
+  if(banksRunning)return;
+  banksRunning=true;
+  bankStatus='Проверяем задания…';
+  notifyUpdate();
+  checkBanks().catch(()=>{bankStatus='Не удалось проверить задания.';}).finally(()=>{
+    banksRunning=false;
+    notifyUpdate();
+  });
+}
+async function checkBanks(){
+  const failures=[];
   const r = await updater.updateContent(app.getPath('userData'), content);
   if (r.updated) {
     content = r.content;
     log(`Банк заданий обновлён до версии ${content.version}`);
   } else if (r.why !== 'уже последняя версия') {
+    failures.push('русский');
     log(`Банк заданий не обновлён: ${r.why}`);
   }
   if (enBank) {
@@ -443,10 +465,11 @@ async function checkUpdates() {
       enBank = e.content;
       log(`Английский банк обновлён до версии ${enBank.version}`);
     } else if (e.why !== 'уже последняя версия') {
+      failures.push('английский');
       log(`Английский банк не обновлён: ${e.why}`);
     }
   }
-  appUpdates.check();
+  bankStatus=failures.length?'Не удалось проверить задания ('+failures.join(', ')+').':'Задания проверены.';
 }
 
 // ---------- связь с окнами ----------
@@ -718,7 +741,7 @@ function registerIpc() {
 
   // Окно настроек. Всё, что меняет настройки, требует PIN.
   ipcMain.handle('settings:state', (event) => ({
-    pilot: PILOT,
+    pilot: PILOT, update: updateSnapshot(),
     automation: unlocked&&event.sender===settingsWin?.webContents?automation?.info():null,
     practice: unlocked && event.sender === settingsWin?.webContents ? practice.ensure(store.profile) : null,
     unlocked: unlocked || !store.hasPin(), settings: store.publicSettings(), profile: publicProfile(), inSession: watch.active,
@@ -810,7 +833,14 @@ function registerIpc() {
   ipcMain.handle('settings:telegramTest', guard(() => report('проверка', `Детектив Ошибкин на связи. Отчёты о занятиях (${store.settings.childName}) будут приходить сюда.`)));
   ipcMain.handle('settings:stopSession', guard(() => { if (watch.active) { session.minutes = 0; closeSessionWindow(); } return true; }));
   ipcMain.handle('settings:startNow', guard((_e, subject) => { startNow(subject); return true; }));
-  ipcMain.handle('settings:checkUpdates', guard(async () => { if (!PILOT) await checkUpdates(); return content.version; }));
+  const updateAction=fn=>guard(event=>{
+    if(PILOT||event.sender!==settingsWin?.webContents||!unlocked)throw Error('Войдите в родительский раздел.');
+    fn();
+    return updateSnapshot();
+  });
+  ipcMain.handle('settings:checkUpdates',updateAction(checkUpdates));
+  ipcMain.handle('settings:installUpdate',updateAction(()=>appUpdates.install()));
+  ipcMain.handle('settings:updateState',updateAction(()=>{}));
   ipcMain.handle('settings:resetProgress', guard(() => {
     store.profile = JSON.parse(JSON.stringify(PROFILE_DEFAULTS));
     store.saveProfile();
@@ -896,7 +926,10 @@ app.whenReady().then(() => {
   }
   velo = new VeloLink();
   velo.set('idle');
-  appUpdates = updater.setupAppUpdates(log, () => !!sessionWin || scheduler.state !== 'play');
+  appUpdates = updater.setupAppUpdates(log,()=>watch.active||!!sessionWin||scheduler.state!=='play'||watch.pauses.size>0,notifyUpdate,undefined,()=>{
+    store.profile.activeSec=scheduler.activeSec;
+    store.saveProfile();
+  });
   if (!DEMO) app.setLoginItemSettings({ openAtLogin: !!store.settings.autostart });
   registerIpc();
   buildTray();

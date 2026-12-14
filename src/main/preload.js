@@ -7,9 +7,9 @@ const INVOKE = [
   'practice:next', 'practice:save', 'practice:words', 'practice:advice', 'practice:auto', 'practice:cycle',
   'adapt:report', 'session:data', 'session:task', 'session:quiz', 'session:vacation', 'session:end', 'en:data', 'en:save',
   'settings:state', 'settings:unlock', 'settings:save', 'settings:pin', 'settings:telegramTest', 'settings:findChat',
-  'settings:stopSession', 'settings:startNow', 'settings:checkUpdates', 'settings:resetProgress', 'settings:quit',
+  'settings:stopSession', 'settings:startNow', 'settings:checkUpdates', 'settings:installUpdate', 'settings:updateState', 'settings:resetProgress', 'settings:quit',
 ];
-const ON = ['phone:update', 'settings:changed'];
+const ON = ['phone:update', 'settings:changed','settings:updateStatus'];
 
 // Only a rendered activity with controls counts as ready. Never send the answers.
 const clock=()=>ipcRenderer.sendSync('session:clock');
