@@ -94,7 +94,7 @@ async function scheduled(name,client,valid,retries){
   return 'Прошли проверку формата · '+total+' · отклонено всего · '+declined.length+' · добавлено · '+accepted.length+' · грамматика '+accepted.filter(t=>t.mode==='grammar').length+' · запятые '+accepted.filter(t=>t.mode==='commas').length+' · из отклонённых похожих · '+repeats;
 }
 function checkSchedule(){
-  if(automation&&!sessionWin)automation.tick(scheduled).catch(e=>log('Не удалось обновить расписание DeepSeek · '+(e.code||e.name)));
+  if(automation&&!watch.active)automation.tick(scheduled).catch(e=>log('Не удалось обновить расписание DeepSeek · '+(e.code||e.name)));
 }
 
 let content;
@@ -199,38 +199,94 @@ function unregisterHotkeys() {
 
 function openSessionWindow(subject) {
   hidePhone();
+  if(watch.active)return;
   const subj = subject || nextSubj || chooseSubject();
   nextSubj = subj;
   velo.set('session', 'task');
+  const {subjectMode,ratioRu,ratioEn,weekendRatioRu,weekendRatioEn}=store.settings;
+  log('Очередь · '+subjectMode+' · будни '+ratioRu+'/'+ratioEn+' · выходные '+weekendRatioRu+'/'+weekendRatioEn+' · позиция '+store.profile.queue?.pos);
   log(`Занятие началось (${subj === 'en' ? 'английский' : 'русский'})`);
   session = { subject: subj, started: Date.now(), tasks: 0, found: 0, total: 0, coins: 0, falseHits: 0, missedRules: [], solved: false, vacation: false, words: 0, wordsOk: 0, intercept: false, arrest: null, items: [], levelFrom: adaptState(subj).level };
   allowSessionClose = false;
-  sessionWin = new BrowserWindow({
+  watch.start();
+  buildTray();
+  if(settingsWin)settingsWin.webContents.send('settings:changed');
+}
+
+function showLesson(w){
+  if(w!==sessionWin||w.isDestroyed()||!watch.active||watch.pauses.size)return;
+  if(w.isMinimized())w.restore();
+  if(!PILOT){
+    const bounds=w.getBounds();
+    if(!screen.getAllDisplays().some(d=>d.bounds.x<bounds.x+bounds.width&&d.bounds.x+d.bounds.width>bounds.x&&d.bounds.y<bounds.y+bounds.height&&d.bounds.y+d.bounds.height>bounds.y)){
+      w.setFullScreen(false);
+      w.setBounds(screen.getPrimaryDisplay().bounds);
+    }
+    if(!w.isFullScreen())w.setFullScreen(true);
+    w.setAlwaysOnTop(true,'screen-saver');
+  }
+  w.show();
+  w.focus();
+  log('Окно занятия показано · '+session.subject);
+}
+
+const watch=new (require('./session-watch').SessionWatch)({
+  now:Date.now,log,open:createLessonWindow,reveal:showLesson,
+  visible:w=>w.isVisible()&&!w.isMinimized()
+});
+
+function createLessonWindow(){
+  const old=sessionWin;
+  sessionWin=null;
+  if(old&&!old.isDestroyed())old.destroy();
+  const subj=session.subject;
+  const w = sessionWin = new BrowserWindow({
     fullscreen: !PILOT, frame: PILOT, alwaysOnTop: !PILOT, width: 940, height: 800, skipTaskbar: false, closable: true, minimizable: PILOT,
     backgroundColor: '#1d1a24', show: false, webPreferences: webPrefs(),
   });
-  if (!PILOT) sessionWin.setAlwaysOnTop(true, 'screen-saver');
-  sessionWin.setMenuBarVisibility(false);
-  sessionWin.loadFile(path.join(RENDERER, subj === 'en' ? 'session-en.html' : 'session.html'));
-  sessionWin.once('ready-to-show', () => { sessionWin.show(); sessionWin.focus(); });
-  // Закрыть окно занятия можно только кнопкой «Вернуться в игру» или из трея по PIN.
-  sessionWin.on('close', (e) => { if (!PILOT && !allowSessionClose) e.preventDefault(); });
-  if (!PILOT) sessionWin.on('blur', () => { if (sessionWin && !allowSessionClose) setTimeout(() => sessionWin && sessionWin.focus(), 150); });
-  sessionWin.on('closed', () => {
-    sessionWin = null;
-    if (PILOT) {
-      if (!allowSessionClose) scheduler.finish();
-      if (settingsWin) settingsWin.webContents.send('settings:changed');
+  if (!PILOT) w.setAlwaysOnTop(true, 'screen-saver');
+  w.setMenuBarVisibility(false);
+  const wc=w.webContents;
+  w.once('ready-to-show',()=>{if(w===sessionWin)watch.force=true;});
+  wc.on('render-process-gone',(_,details)=>watch.fault(w,'процесс страницы · '+details.reason));
+  wc.on('did-fail-load',(_,code,_desc,_url,main)=>{if(main)watch.fault(w,'загрузка · '+code);});
+  w.on('responsive',()=>{if(w===sessionWin)watch.force=true;});
+  w.on('unresponsive',()=>{if(w===sessionWin)log('Интерфейс занятия не отвечает');});
+  w.on('close',e=>{if(!PILOT&&w===sessionWin&&!allowSessionClose)e.preventDefault();});
+  if(!PILOT)w.on('blur',()=>setTimeout(()=>{
+    if(w===sessionWin&&!allowSessionClose&&!watch.pauses.size&&!w.isDestroyed()&&!settingsWin?.isFocused())w.focus();
+  },150));
+  w.on('closed',()=>{
+    if(sessionWin!==w)return;
+    sessionWin=null;
+    if(PILOT){
+      watch.stop();
+      if(!allowSessionClose)scheduler.finish();
+      if(settingsWin)settingsWin.webContents.send('settings:changed');
       else app.quit();
-    }
+    }else if(!allowSessionClose)watch.fault(w,'окно неожиданно закрыто');
   });
-  buildTray();
-  if (settingsWin) settingsWin.webContents.send('settings:changed');
+  w.loadFile(path.join(RENDERER,subj==='en'?'session-en.html':'session.html')).catch(e=>watch.fault(w,'загрузка · '+e.code));
+  return w;
+}
+
+function setupRecovery(){
+  ipcMain.on('session:pulse',e=>{if(e.sender===sessionWin?.webContents)watch.pulse(sessionWin);});
+  const power=(name,reason,pause)=>powerMonitor.on(name,()=>{
+    if(pause)watch.pause(reason);else watch.resume(reason);
+    const wc=sessionWin?.webContents;
+    if(wc&&!wc.isDestroyed()&&!wc.isCrashed())wc.send('session:pause',watch.pauses.size>0);
+  });
+  power('suspend','сон',true);power('resume','сон',false);
+  power('lock-screen','блокировка',true);power('unlock-screen','блокировка',false);
+  screen.on('display-removed',()=>{if(watch.active)watch.force=true;});
+  setInterval(()=>watch.tick(),1000);
 }
 
 function closeSessionWindow() {
+  watch.stop();
   allowSessionClose = true;
-  if (sessionWin) sessionWin.close();
+  if(sessionWin&&!sessionWin.isDestroyed()) sessionWin.close();
   nextSubj = null;
   velo.set('idle');
   scheduler.finish();
@@ -268,12 +324,12 @@ function buildTray() {
     tray.on('double-click', openSettings);
   }
   const items = [
-    { label: 'Открыть дело сейчас', enabled: !sessionWin, click: () => startNow() },
-    { label: 'Дело Интерпола (английский) сейчас', enabled: !sessionWin && !!enBank, click: () => startNow('en') },
+    { label: 'Открыть дело сейчас', enabled: !watch.active, click: () => startNow() },
+    { label: 'Дело Интерпола (английский) сейчас', enabled: !watch.active && !!enBank, click: () => startNow('en') },
     { label: 'Настройки и отчёт…', click: openSettings },
     { type: 'separator' },
   ];
-  if (sessionWin) items.push({ label: 'Прервать занятие (нужен PIN)…', click: () => openSettings() });
+  if (watch.active) items.push({label:'Вернуть окно занятия',click:()=>{watch.force=true;watch.tick();}}, { label: 'Прервать занятие (нужен PIN)…', click: () => openSettings() });
   items.push({ label: 'Выход (нужен PIN)…', click: () => openSettings() });
   tray.setContextMenu(Menu.buildFromTemplate(items));
 }
@@ -292,7 +348,7 @@ function postpone() {
 }
 
 function startNow(subject) {
-  if (sessionWin) return;
+  if (watch.active||sessionWin) return;
   scheduler.forceStart();
   openSessionWindow(subject === 'ru' || (subject === 'en' && enBank) ? subject : chooseSubject());
 }
@@ -315,6 +371,7 @@ function onRing() {
 }
 
 function loop() {
+  if(watch.pauses.size)return;
   const now = Date.now();
   const idleSec = powerMonitor.getSystemIdleTime();
   const veloState = velo.readVelo(now);
@@ -507,6 +564,7 @@ function registerIpc() {
   });
   // Ответы и время шага: { subject, items: [0..1], key: 'ru:case', sec }. Возвращает { state, change }.
   ipcMain.handle('adapt:report', (_e, r) => {
+    if(!watch.active||_e.sender!==sessionWin?.webContents)throw Error('Занятие уже закрыто');
     const subject = r && r.subject === 'en' ? 'en' : 'ru';
     const p = store.profile;
     let a = adaptState(subject);
@@ -523,6 +581,7 @@ function registerIpc() {
     return { state: a, change: res.change };
   });
   ipcMain.handle('session:task', (_e, r) => {
+    if(!watch.active||_e.sender!==sessionWin?.webContents)throw Error('Занятие уже закрыто');
     // Итог одного дела: { caseTitle, drillRule, coins, found, total, falseHits, statsAfter, reviewRules, clean }
     const p = store.profile;
     p.coins += r.coins; p.total += r.coins;
@@ -559,6 +618,7 @@ function registerIpc() {
     return publicProfile();
   });
   ipcMain.handle('session:quiz', (_e, ok) => {
+    if(!watch.active||_e.sender!==sessionWin?.webContents)throw Error('Занятие уже закрыто');
     if (ok) { store.profile.coins += 5; store.profile.total += 5; session.coins += 5; store.saveProfile(); }
     return publicProfile();
   });
@@ -576,6 +636,7 @@ function registerIpc() {
     },
   }));
   ipcMain.handle('en:save', (_e, patch) => {
+    if(!watch.active||_e.sender!==sessionWin?.webContents)throw Error('Занятие уже закрыто');
     // Шаг английского занятия: { coins, words: [{ w, ok }], phonics, intercept, note: { id, tokens, found, total, falseHits, clean }, drillRule }
     const p = store.profile;
     const coins = Math.max(0, Math.round(Number(patch.coins) || 0));
@@ -600,20 +661,22 @@ function registerIpc() {
     store.saveProfile();
     return { pen: p.en, profile: publicProfile(), arrest: r.arrest };
   });
-  ipcMain.handle('session:vacation', () => {
+  ipcMain.handle('session:vacation', e => {
+    if(!watch.active||e.sender!==sessionWin?.webContents)throw Error('Занятие уже закрыто');
     const r = store.buyVacation();
     if (r.ok) session.vacation = true;
     return Object.assign(r, { profile: publicProfile() });
   });
   ipcMain.handle('session:end', (_e, { solved }) => {
+    if(!watch.active||_e.sender!==sessionWin?.webContents)throw Error('Занятие уже закрыто');
     const p = store.profile;
     session.solved = !!solved;
-    session.minutes = Math.max(1, Math.round((Date.now() - session.started) / 60000));
+    session.minutes = Math.max(1, Math.round(watch.elapsed / 60000));
     p.sessions++;
     p.queue = english.advanceQueue(p.queue, new Date());
     const acc = session.items.length ? Math.round((session.items.reduce((a, b) => a + b, 0) / session.items.length) * 100) : null;
     session.acc = acc;
-    session.seconds = Math.round((Date.now() - session.started) / 1000);
+    session.seconds = Math.round(watch.elapsed / 1000);
     if (session.completedPractice) session.writing = { total: session.completedPractice, first: session.practiceFirst };
     session.level = adaptState(session.subject).level;
     session.levelMax = adaptive.maxLevel(session.subject);
@@ -644,14 +707,14 @@ function registerIpc() {
     pilot: PILOT,
     automation: unlocked&&event.sender===settingsWin?.webContents?automation?.info():null,
     practice: unlocked && event.sender === settingsWin?.webContents ? practice.ensure(store.profile) : null,
-    unlocked: unlocked || !store.hasPin(), settings: store.publicSettings(), profile: publicProfile(), inSession: !!sessionWin,
+    unlocked: unlocked || !store.hasPin(), settings: store.publicSettings(), profile: publicProfile(), inSession: watch.active,
     contentVersion: content.version, casesTotal: content.cases.length, logFile: path.join(app.getPath('userData'), 'oshibkin.log'),
     appVersion: app.getVersion(), rules: content.rules, english: englishSummary(), adapt: adaptSummary(), nextSubject: nextSubj || chooseSubject(),
   }));
   ipcMain.handle('settings:unlock', (_e, pin) => (unlocked = store.checkPin(pin)));
   const guard = (fn) => (...a) => { if (!(unlocked || !store.hasPin())) throw new Error('Нужен PIN'); return fn(...a); };
   ipcMain.handle('practice:words', guard((event, {word, rule, remove}) => {
-    if (event.sender !== settingsWin?.webContents || sessionWin) throw Error('Дождитесь окончания занятия.');
+    if (event.sender !== settingsWin?.webContents || watch.active) throw Error('Дождитесь окончания занятия.');
     const state = practice.ensure(store.profile);
     if (remove) state.words = state.words.filter(w => w.word !== word);
     else {
@@ -665,7 +728,7 @@ function registerIpc() {
     if(!unlocked||event.sender!==settingsWin?.webContents||!automation)throw Error('Проверка доступна родителю после ввода PIN.');
     log('DeepSeek · нажата кнопка проверки цикла');
     try{
-      if(sessionWin)throw Error('Дождитесь окончания занятия.');
+      if(watch.active)throw Error('Дождитесь окончания занятия.');
       const result=await automation.tick(scheduled,true);
       log('DeepSeek · проверка завершена, запросов '+result.calls);
       return result;
@@ -731,7 +794,7 @@ function registerIpc() {
     return Object.assign(r, { settings: store.publicSettings() });
   }));
   ipcMain.handle('settings:telegramTest', guard(() => report('проверка', `Детектив Ошибкин на связи. Отчёты о занятиях (${store.settings.childName}) будут приходить сюда.`)));
-  ipcMain.handle('settings:stopSession', guard(() => { if (sessionWin) { session.minutes = 0; closeSessionWindow(); } return true; }));
+  ipcMain.handle('settings:stopSession', guard(() => { if (watch.active) { session.minutes = 0; closeSessionWindow(); } return true; }));
   ipcMain.handle('settings:startNow', guard((_e, subject) => { startNow(subject); return true; }));
   ipcMain.handle('settings:checkUpdates', guard(async () => { if (!PILOT) await checkUpdates(); return content.version; }));
   ipcMain.handle('settings:resetProgress', guard(() => {
@@ -808,6 +871,7 @@ app.whenReady().then(() => {
     setInterval(checkSchedule,15*60000);
     setTimeout(checkSchedule,1000);
   }catch{log('Автоматизация DeepSeek отключена. Проверьте локальные настройки.');}
+  setupRecovery();
   scheduler = new Scheduler(schedulerSettings(), { activeSec: store.profile.activeSec });
   if (PILOT) {
     velo = { set() {} };
@@ -826,7 +890,7 @@ app.whenReady().then(() => {
   setInterval(loop, 1000);
   setTimeout(checkUpdates, 30 * 1000);
   setInterval(checkUpdates, 6 * 3600 * 1000);
-  log(`Запущено. Банк заданий v${content.version}${enBank ? `, английский v${enBank.version}` : ''}${DEMO ? ', демо-режим' : ''}`);
+  log(`Запущено. Программа ${app.getVersion()}. Банк заданий v${content.version}${enBank ? `, английский v${enBank.version}` : ''}${DEMO ? ', демо-режим' : ''}`);
 });
 
 app.on('will-quit', () => {

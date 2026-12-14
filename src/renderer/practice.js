@@ -4,7 +4,7 @@ window.runPractice = function(task, {card, esc, api, done}) {
   const P = window.Practice;
   const grammar = task.mode === 'grammar';
   const commas=task.mode==='commas';
-  let mode = task.mode, firstMs, plays = 0, started = Date.now();
+  let mode = task.mode, firstMs, plays = 0, started = api.clock();
   const attempts = [];
   const answer = task.answer || task.text;
   const synth = window.speechSynthesis;
@@ -48,11 +48,11 @@ window.runPractice = function(task, {card, esc, api, done}) {
     const fields=[...$('options').querySelectorAll('select')];
     const value=()=>fields.length ? fields.map(f=>f.value).join(' ') : $('options').querySelector(':checked')?.value;
     $('options').onchange=()=>{
-      firstMs ??= Date.now()-started;
+      firstMs ??= api.clock()-started;
       $('sendRu').disabled=fields.length ? fields.some(f=>!f.value)||fields[0].value===fields[1].value : !value();
     };
     function submit(skip){
-      firstMs ??= Date.now()-started;
+      firstMs ??= api.clock()-started;
       const v=skip?'':value();
       attempts.push(v);
       if(skip || attempts.length===2 || !P.diff(answer,v).length){
@@ -91,7 +91,7 @@ window.runPractice = function(task, {card, esc, api, done}) {
           btn.setAttribute('aria-pressed',String(on));
           btn.style.cssText='vertical-align:middle;cursor:pointer;font-size:24px;font-weight:bold;border-radius:8px;padding:0;width:32px;height:38px;margin:4px;border:1px dashed #896a41;'+(on?'background:#ffc65b;color:#251c10':'background:transparent;color:#907c63');
         }
-        btn.onclick=()=>{firstMs??=Date.now()-started;if(!selected.delete(i+1))selected.add(i+1);paint();};
+        btn.onclick=()=>{firstMs??=api.clock()-started;if(!selected.delete(i+1))selected.add(i+1);paint();};
         paint();group.append(btn);
       }else group.append('.');
       line.append(group,' ');
@@ -124,7 +124,7 @@ window.runPractice = function(task, {card, esc, api, done}) {
       if ($('sendRu').disabled) return;
       const value = input.value.trim();
       if (!skip && !P.norm(value)) { input.focus(); return; }
-      firstMs ??= Date.now() - started;
+      firstMs ??= api.clock() - started;
       attempts.push(value);
       if (audio) { synth?.cancel(); $('audioRow').hidden = true; }
       const {errors,comma}=P.check(task,value);
@@ -153,7 +153,7 @@ window.runPractice = function(task, {card, esc, api, done}) {
     const {stage,finalOK,spelling,punctuation,coverage}=P.scores(task,attempts);
     let result;
     try {
-      result = await api.invoke('practice:save', {text:task.text,mode,attempts,firstMs,plays,seconds:Math.round((Date.now()-started)/1000)});
+      result = await api.invoke('practice:save', {text:task.text,mode,attempts,firstMs,plays,seconds:Math.round((api.clock()-started)/1000)});
     } catch {
       card('<p>Не удалось сохранить ответ. Продолжим обычное дело.</p><button id="resumeRu" class="btn-main">Дальше</button>');
       $('resumeRu').onclick = () => done(null);

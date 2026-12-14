@@ -11,12 +11,12 @@
   const RULES = data.content.rules;
   const cfg = data.settings;
   let profile = data.profile;
-  const S = { n: 0, coins: 0, found: 0, total: 0, missedRules: [], drilled: [], started: Date.now(), rankAtStart: core.rankOf(data.profile.total, data.profile.stats).rank.n, levelUp: false };
+  const S = { n: 0, coins: 0, found: 0, total: 0, missedRules: [], drilled: [], started: api.clock(), rankAtStart: core.rankOf(data.profile.total, data.profile.stats).rank.n, levelUp: false };
   let adapt = AD.ensure(data.adapt, 'ru');
   const minSec = cfg.sessionMinSec || 120;
   const maxSec = cfg.sessionMaxSec || 180;
   const diff = Number(cfg.difficulty) || 1;
-  const elapsed = () => (Date.now() - S.started) / 1000;
+  const elapsed = () => (api.clock() - S.started) / 1000;
 
   S.writing = [];
   // Ответы и время шага уходят в main-процесс: там уровень сохраняется между занятиями.
@@ -61,7 +61,7 @@
     const title = task.title;
     const toks = core.parse(task.text).map((t) => (t.t === 'e' ? Object.assign(t, { state: 'none', tries: 0 }) : t));
     const errs = toks.filter((t) => t.t === 'e');
-    const T = { toks, errs, falseHits: 0, hint: false, sel: null, task, opened: Date.now() };
+    const T = { toks, errs, falseHits: 0, hint: false, sel: null, task, opened: api.clock() };
     const showCount = task.remedial || L.showCount;
     const ruleNames = [...new Set(errs.map((e) => e.rule))].map((r) => `«${ruleOf(r).name}»`);
     const ask = showCount
@@ -123,7 +123,7 @@
       const t = toks[i];
       const v = $('editIn').value;
       if (t.t === 'e' && core.norm(v) !== core.norm(t.text)) {
-        t.firstMs ??= Date.now() - T.opened;
+        t.firstMs ??= api.clock() - T.opened;
         t.inputs = (t.inputs || []).concat(v.slice(0, 80)).slice(0, 4);
       }
       if (core.norm(v) === core.norm(t.text)) {
@@ -197,7 +197,7 @@
       coins: r.coins, found: r.found, total: r.total, falseHits: T.falseHits,
       statsAfter, reviewRules: r.reviewRules, clean: r.clean,
     });
-    await report(itemsOf(T), 'ru:' + task.kind, (Date.now() - T.opened) / 1000);
+    await report(itemsOf(T), 'ru:' + task.kind, (api.clock() - T.opened) / 1000);
     S.coins += r.coins; S.found += r.found; S.total += r.total;
     r.reviewRules.forEach((x) => { if (!S.missedRules.includes(x)) S.missedRules.push(x); });
     if (!r.reviewRules.length) return nextTask([]);
@@ -213,10 +213,10 @@
     }).join('')}</div>` : '';
     const rules = r.reviewRules;
     let k = 0;
-    const opened = Date.now();
+    const opened = api.clock();
     const next = async () => {
       if (k < rules.length) return ruleCard(rules[k++], T, next);
-      await report([], 'ru:review', (Date.now() - opened) / 1000);
+      await report([], 'ru:review', (api.clock() - opened) / 1000);
       return nextTask(rules);
     };
     card(`
@@ -312,7 +312,7 @@
     const promoted = rank.n !== S.rankAtStart;
     const price = cfg.vacationPrice;
     const vacPct = Math.min(100, Math.round((profile.coins / price) * 100));
-    const mins = Math.max(1, Math.round((Date.now() - S.started) / 60000));
+    const mins = Math.max(1, Math.round((api.clock() - S.started) / 60000));
     const chips = Object.keys(RULES).map((r) => {
       const st = profile.stats[r];
       if (!st) return `<span class="chip">${esc(RULES[r].villain)}: не встречался</span>`;

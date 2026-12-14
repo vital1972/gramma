@@ -20,8 +20,8 @@
   const maxSec = cfg.sessionMaxSec || 180;
   const plan = EN.planSession(bank, pen, { now: data.now, newWords: cfg.newWords, maxWords: L().review });
   const ch = plan.chapter;
-  const S = { coins: 0, clean: true, notes: 0, found: 0, total: 0, arrest: null, started: Date.now(), words: 0, wordsOk: 0, asked: [], extras: 0 };
-  const elapsed = () => (Date.now() - S.started) / 1000;
+  const S = { coins: 0, clean: true, notes: 0, found: 0, total: 0, arrest: null, started: api.clock(), words: 0, wordsOk: 0, asked: [], extras: 0 };
+  const elapsed = () => (api.clock() - S.started) / 1000;
   // Ответы (1 — верно с первого раза, 0 — нет) и время шага уходят в main: там хранится уровень.
   async function report(items, key, sec) {
     const r = await api.invoke('adapt:report', { subject: 'en', items, key, sec });
@@ -193,14 +193,14 @@
 
   // ---------- радиоперехват: слово ↔ картинка ----------
   function listen(items, i, results, extra) {
-    if (i === 0) S.wordsOpened = Date.now();
+    if (i === 0) S.wordsOpened = api.clock();
     if (i >= items.length) {
       const coins = results.filter((r) => r.ok).length * 5;
       S.coins += coins;
       S.words += results.length;
       S.wordsOk += results.filter((r) => r.ok).length;
       if (results.some((r) => !r.ok)) S.clean = false;
-      const sec = results.length ? (Date.now() - S.wordsOpened) / 1000 / results.length : 0;
+      const sec = results.length ? (api.clock() - S.wordsOpened) / 1000 / results.length : 0;
       return save({ coins, words: results })
         .then(() => report(results.map((r) => (r.ok ? 1 : 0)), 'en:word', sec))
         .then(next);
@@ -285,7 +285,7 @@
       <div id="after"></div>`);
     if (c.mode === 'hear') { const p = () => say(c.word, true); setTimeout(p, 250); $('play').onclick = p; }
     let first = true;
-    const opened = Date.now();
+    const opened = api.clock();
     document.querySelectorAll('.opt').forEach((b) => {
       b.onclick = () => {
         if (+b.dataset.k !== c.a) { first = false; S.clean = false; b.classList.add('wrong'); b.disabled = true; return; }
@@ -299,7 +299,7 @@
         $('go').onclick = async () => {
           $('go').disabled = true;
           await save({ coins, phonics: true });
-          await report([first ? 1 : 0], 'en:phonics', (Date.now() - opened) / 1000);
+          await report([first ? 1 : 0], 'en:phonics', (api.clock() - opened) / 1000);
           next();
         };
         $('go').focus();
@@ -335,7 +335,7 @@
     bindGloss($('card'));
     let done = 0;
     let coins = 0;
-    const opened = Date.now();
+    const opened = api.clock();
     const answers = [];
     document.querySelectorAll('.q').forEach((qb) => {
       const q = x.qs[+qb.dataset.q];
@@ -358,7 +358,7 @@
     $('go').onclick = async () => {
       $('go').disabled = true;
       await save({ coins, intercept: x.id });
-      await report(answers, 'en:intercept', (Date.now() - opened) / 1000);
+      await report(answers, 'en:intercept', (api.clock() - opened) / 1000);
       next();
     };
   }
@@ -369,7 +369,7 @@
     const errs = toks.filter((t) => t.t === 'e');
     let falseHits = 0;
     const accused = new Set();
-    const opened = Date.now();
+    const opened = api.clock();
     const lv = L();
     const showCount = lv.showCount || (drillRule && !extra);
     const villain = (bank.rules[drillRule || errs[0].rule] || {}).villain || 'бандит';
@@ -419,7 +419,7 @@
       await save({ coins: sc.coins, note: { id: drillRule ? null : id, tokens: slim, found: sc.found, total: sc.total, falseHits, clean: sc.clean }, drillRule });
       const items = errs.map((e) => (e.state === 'ok' ? 1 : e.state === 'half' ? 0.5 : 0));
       for (let k = 0; k < Math.min(3, falseHits); k++) items.push(0);
-      await report(items, drillRule ? 'en:drill' : 'en:note', (Date.now() - opened) / 1000);
+      await report(items, drillRule ? 'en:drill' : 'en:note', (api.clock() - opened) / 1000);
       const rules = [...new Set(sc.missed.map((e) => e.rule))];
       const go = document.createElement('button');
       go.className = 'btn-ip';
@@ -474,7 +474,7 @@
 
   function ruleCard(rule) {
     const R = bank.rules[rule];
-    const opened = Date.now();
+    const opened = api.clock();
     card(`Почерк преступника: ${R.name}`, `
       ${det('Бандит ускользнул, но мы знаем его слабость. Запомни правило.', '📒')}
       <div class="rule"><div class="villain">${esc(R.villain)}</div><h3>${esc(R.rule)}</h3><div class="ex">${esc(R.ex)}</div></div>
@@ -500,7 +500,7 @@
     });
     $('go').onclick = async () => {
       $('go').disabled = true;
-      await report([], 'en:review', (Date.now() - opened) / 1000);
+      await report([], 'en:review', (api.clock() - opened) / 1000);
       const d = EN.pickDrill(bank, pen, rule);
       if (d && fits('en:drill')) note(d.text, null, rule);
       else next();
@@ -522,7 +522,7 @@
     const allDone = pen.chapter >= bank.chapters.length;
     const price = cfg.vacationPrice;
     const vacPct = Math.min(100, Math.round((profile.coins / price) * 100));
-    const mins = Math.max(1, Math.round((Date.now() - S.started) / 60000));
+    const mins = Math.max(1, Math.round((api.clock() - S.started) / 60000));
     let say1;
     if (S.arrest) {
       const v = (bank.rules[S.arrest] || {}).villain || S.arrest;
