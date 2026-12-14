@@ -11,7 +11,7 @@
   const RULES = data.content.rules;
   const cfg = data.settings;
   let profile = data.profile;
-  const S = { n: 0, coins: 0, found: 0, total: 0, missedRules: [], drilled: [], started: api.clock(), rankAtStart: core.rankOf(data.profile.total, data.profile.stats).rank.n, levelUp: false };
+  const S = { n: cfg.completed||0, coins: 0, found: 0, total: 0, missedRules: [], drilled: [], started: 0, rankAtStart: core.rankOf(data.profile.total, data.profile.stats).rank.n, levelUp: false };
   let adapt = AD.ensure(data.adapt, 'ru');
   const minSec = cfg.sessionMinSec || 120;
   const maxSec = cfg.sessionMaxSec || 180;
@@ -267,22 +267,23 @@
 
   // Следующее дело. После разбора — короткое дело на самое слабое из пропущенных правил,
   // иначе — записка по текущему уровню. Дела идут, пока занятие укладывается в 2–3 минуты.
-  async function nextTask(missedRules) {
+  function practiceStep(task){
+    S.n++;
+    return window.runPractice(task,{card,esc,api,done(result,stage){
+      if(!result){S.n--;return nextTask([],true);}
+      profile=result.profile;
+      S.coins+=result.coins;
+      S.writing.push(stage);
+      nextTask([]);
+    }});
+  }
+  async function nextTask(missedRules,skipPractice=false) {
     const t=elapsed();
-    if(data.mixed){
+    if(data.mixed&&!skipPractice){
       if(!AD.shouldContinue({elapsed:t,est:18,minSec,maxSec,tasks:S.n}))
         return showResult(!S.missedRules.length&&S.writing.every(x=>x===0));
       const task=await api.invoke('practice:next');
-      if(task.mode!=='edit'){
-        S.n++;
-        return window.runPractice(task,{card,esc,api,done(result,stage){
-          if(!result)return showResult(false);
-          profile=result.profile;
-          S.coins+=result.coins;
-          S.writing.push(stage);
-          nextTask([]);
-        }});
-      }
+      if(task.mode!=='edit')return practiceStep(task);
     }
     if (missedRules.length && AD.shouldContinue({ elapsed: t, est: AD.estTime(adapt, 'ru:drill'), minSec, maxSec, tasks: S.n })) {
       const sorted = missedRules.slice().sort((a, b) => core.ruleWeight(profile.stats, b) - core.ruleWeight(profile.stats, a));
@@ -298,7 +299,11 @@
     const kind = AD.nextRuKind(adapt, { elapsed: t, minSec, maxSec, tasks: S.n, difficulty: diff });
     if (!kind&&!data.mixed) return showResult(!S.missedRules.length && S.writing.every(x => x === 0));
     const task = core.buildTask(data.content,profile,kind||'drill',null,S.drilled);
-    if(!task)return showResult(!S.missedRules.length && S.writing.every(x=>x===0));
+    if(!task){
+      const alternative=await api.invoke('practice:next',{fallback:true});
+      if(alternative.mode!=='edit')return practiceStep(alternative);
+      return showResult(false);
+    }
     S.drilled = S.drilled.concat(task.drillRules);
     task.kind = kind||'drill';
     return showIntro(task);
@@ -306,6 +311,7 @@
 
   // ---------- итог занятия ----------
   function showResult(solved) {
+    api.finishClock();
     const R = core.rankOf(profile.total, profile.stats);
     const { rank, next } = R;
     const rankPct = next ? Math.min(100, Math.round(((profile.total - rank.at) / (next.at - rank.at)) * 100)) : 100;

@@ -107,25 +107,29 @@
     englishReport();
     adaptReport();
     // По дням, свежие сверху.
+    const latest=log.at(-1);
+    $('lastTiming').textContent=latest?.waitSeconds==null?'Для прежних занятий время ожидания неизвестно.':
+      'Последнее занятие · '+(latest.subject==='en'?'английский':'русский')+' · заданий '+latest.completed+' · до первого действия '+latest.waitSeconds+' с · работа '+latest.seconds+' с · паузы '+latest.idleSeconds+' с. Сон и блокировка не учитываются.';
     const days = {};
     log.forEach((x) => {
-      const d = days[x.day] || (days[x.day] = { ru: 0, en: 0, found: 0, total: 0, words: 0, wordsOk: 0, coins: 0, minutes: 0, accSum: 0, answers: 0 });
+      const d = days[x.day] || (days[x.day] = { ru: 0, en: 0, found: 0, total: 0, words: 0, wordsOk: 0, coins: 0, minutes: 0,wait:0,idle:0,timed:0, accSum: 0, answers: 0 });
       if (x.subject === 'en') d.en++; else d.ru++;
       ['found', 'total', 'words', 'wordsOk', 'coins'].forEach((k) => { d[k] += x[k] || 0; });
       if (!(x.interrupted ?? (x.seconds > 600))) d.minutes += x.seconds ? x.seconds / 60 : (x.minutes || 0);
+      if(x.waitSeconds!=null){d.timed++;d.wait+=x.waitSeconds;d.idle+=x.idleSeconds||0;}
       if (x.acc != null && x.answers) { d.accSum += x.acc * x.answers; d.answers += x.answers; }
     });
     $('log').innerHTML = '';
     const keys = Object.keys(days).sort().reverse().slice(0, 14);
     if (!keys.length) {
       const tr = document.createElement('tr');
-      tr.innerHTML = '<td colspan="8">Занятий ещё не было</td>';
+      tr.innerHTML = '<td colspan="10">Занятий ещё не было</td>';
       $('log').append(tr);
     }
     keys.forEach((k) => {
       const d = days[k];
       const tr = document.createElement('tr');
-      [k.split('-').reverse().join('.'), d.ru, d.en, `${d.found} из ${d.total}`, d.words ? `${d.wordsOk} из ${d.words}` : '—', d.answers ? `${Math.round(d.accSum / d.answers)} %` : '—', d.coins, Math.round(d.minutes * 10) / 10].forEach((v) => {
+      [k.split('-').reverse().join('.'), d.ru, d.en, `${d.found} из ${d.total}`, d.words ? `${d.wordsOk} из ${d.words}` : '—', d.answers ? `${Math.round(d.accSum / d.answers)} %` : '—', d.coins, Math.round(d.minutes * 10) / 10,d.timed?d.wait:'—',d.timed?d.idle:'—'].forEach((v) => {
         const td = document.createElement('td');
         td.textContent = v;
         tr.append(td);

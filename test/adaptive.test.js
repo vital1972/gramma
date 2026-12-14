@@ -48,14 +48,14 @@ test('занятие длится от нижней до верхней гран
   assert.ok(AD.shouldContinue({ elapsed: 100, est: 200, ...w, tasks: 1 }));
   assert.ok(AD.shouldContinue({ elapsed: 130, est: 40, ...w, tasks: 3 }));
   assert.ok(!AD.shouldContinue({ elapsed: 150, est: 40, ...w, tasks: 3 }));
-  assert.ok(!AD.shouldContinue({ elapsed: 50, est: 10, ...w, tasks: AD.TASK_CAP }));
+  assert.ok(AD.shouldContinue({ elapsed: 50, est: 10, ...w, tasks: AD.TASK_CAP }));
 });
 
 test('если полное задание не влезает, даём его короткую версию', () => {
   const s = AD.ensure({ level: 7 }, 'ru');
   assert.strictEqual(AD.nextRuKind(s, { elapsed: 10, minSec: 120, maxSec: 180, tasks: 0 }), 'drill+drill+drill');
   assert.strictEqual(AD.nextRuKind(s, { elapsed: 125, minSec: 120, maxSec: 180, tasks: 2 }), 'drill+drill');
-  assert.strictEqual(AD.nextRuKind(s, { elapsed: 170, minSec: 120, maxSec: 180, tasks: 2 }), null);
+  assert.strictEqual(AD.nextRuKind(s, { elapsed: 170, minSec: 120, maxSec: 180, tasks: 2 }), 'drill');
   const five = AD.ensure({ level: 5 }, 'ru');
   assert.strictEqual(AD.nextRuKind(five, { elapsed: 100, minSec: 120, maxSec: 180, tasks: 1 }), 'case');
 });

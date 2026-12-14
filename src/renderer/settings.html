@@ -58,7 +58,8 @@
         <h2>Отчёт</h2>
         <div class="stats" id="stats"></div>
         <div><div class="help" style="margin-bottom:6px">Правила (красные — даются чаще)</div><div class="files" id="chips"></div></div>
-        <table><thead><tr><th>День</th><th>Русский</th><th>Англ.</th><th>Улик найдено</th><th>Слов верно</th><th>Точность</th><th>Коинов</th><th>Минут</th></tr></thead><tbody id="log"></tbody></table>
+        <table><thead><tr><th>День</th><th>Русский</th><th>Англ.</th><th>Улик найдено</th><th>Слов верно</th><th>Точность</th><th>Коинов</th><th>Работа, мин</th><th>До начала, с</th><th>Паузы, с</th></tr></thead><tbody id="log"></tbody></table>
+        <p class="help" id="lastTiming"></p>
       </section>
 
       <section>
@@ -130,8 +131,8 @@
         <div class="grid">
           <label class="field">Имя ребёнка<input id="childName"></label>
           <label class="field">Занятие через каждые, мин игры<input id="intervalMin" type="number" min="5" max="120"></label>
-          <label class="field">Длительность занятия: от, мин<input id="sessionMinMin" type="number" min="1" max="10" step="0.5"></label>
-          <label class="field">до, мин<input id="sessionMaxMin" type="number" min="1" max="15" step="0.5"></label>
+          <label class="field">Длительность занятия: от, мин<input id="sessionMinMin" type="number" min="2" max="10" step="0.5"></label>
+          <label class="field">до, мин<input id="sessionMaxMin" type="number" min="2" max="15" step="0.5"></label>
           <label class="field">Предупреждение заранее, сек<input id="warnSec" type="number" min="10" max="600"></label>
           <label class="field">«Отложить» на, сек<input id="postponeSec" type="number" min="30" max="600"></label>
           <label class="field">Сколько раз можно отложить<input id="postponeLimit" type="number" min="0" max="3"></label>
@@ -140,7 +141,7 @@
           <label class="field">Не беспокоить с (ЧЧ:ММ)<input id="quietFrom" placeholder="например 21:00"></label>
           <label class="field">до (ЧЧ:ММ)<input id="quietTo" placeholder="например 08:00"></label>
         </div>
-        <p class="help">Сколько заданий будет в занятии, программа решает сама: задания идут, пока занятие укладывается в заданные минуты. Сложность тоже подбирается сама, см. блок «Сложность».</p>
+        <p class="help">Занятие начинается с первого действия. После 45 секунд бездействия таймер ждёт следующего действия. Минимум — три задания и две минуты работы. Начатое задание можно закончить после верхней границы. Сложность тоже подбирается сама, см. блок «Сложность».</p>
         <p class="help">Через «Ждать паузу не дольше» занятие начнётся, даже если ребёнок не отпускает мышь: перед этим 10 секунд обратного отсчёта на телефоне.</p>
       </section>
 

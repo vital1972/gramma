@@ -108,6 +108,8 @@ let phoneWin = null;
 let sessionWin = null;
 let settingsWin = null;
 let allowSessionClose = false;
+const {Activity}=require('./activity');
+let activity;
 let session = null; // итоги текущего занятия
 let hotkeys = false;
 
@@ -208,6 +210,8 @@ function openSessionWindow(subject) {
   log(`Занятие началось (${subj === 'en' ? 'английский' : 'русский'})`);
   session = { subject: subj, started: Date.now(), tasks: 0, found: 0, total: 0, coins: 0, falseHits: 0, missedRules: [], solved: false, vacation: false, words: 0, wordsOk: 0, intercept: false, arrest: null, items: [], levelFrom: adaptState(subj).level };
   allowSessionClose = false;
+  activity=new Activity();
+  session.blocks=0;
   watch.start();
   buildTray();
   if(settingsWin)settingsWin.webContents.send('settings:changed');
@@ -237,6 +241,7 @@ const watch=new (require('./session-watch').SessionWatch)({
 
 function createLessonWindow(){
   const old=sessionWin;
+  if(old&&activity){activity.pause(true);activity.pause(false);}
   sessionWin=null;
   if(old&&!old.isDestroyed())old.destroy();
   const subj=session.subject;
@@ -271,16 +276,22 @@ function createLessonWindow(){
 }
 
 function setupRecovery(){
+  const current=e=>watch.active&&e.sender===sessionWin?.webContents;
+  ipcMain.on('session:activity',e=>{if(current(e))activity.input();});
+  ipcMain.on('session:clock',(e,finish)=>{
+    if(!current(e)){e.returnValue=0;return;}
+    if(finish)activity.finish();
+    e.returnValue=activity.read();
+  });
   ipcMain.on('session:pulse',e=>{if(e.sender===sessionWin?.webContents)watch.pulse(sessionWin);});
   const power=(name,reason,pause)=>powerMonitor.on(name,()=>{
     if(pause)watch.pause(reason);else watch.resume(reason);
-    const wc=sessionWin?.webContents;
-    if(wc&&!wc.isDestroyed()&&!wc.isCrashed())wc.send('session:pause',watch.pauses.size>0);
+    if(watch.active)activity.pause(watch.pauses.size>0);
   });
   power('suspend','сон',true);power('resume','сон',false);
   power('lock-screen','блокировка',true);power('unlock-screen','блокировка',false);
   screen.on('display-removed',()=>{if(watch.active)watch.force=true;});
-  setInterval(()=>watch.tick(),1000);
+  setInterval(()=>{if(watch.active)activity.read();watch.tick();},1000);
 }
 
 function closeSessionWindow() {
@@ -467,9 +478,9 @@ function adaptState(subject) {
 
 function sessionWindow() {
   const s = store.settings;
-  const min = Math.max(1, Number(s.sessionMinMin) || 2) * 60;
+  const min = Math.max(2, Number(s.sessionMinMin) || 2) * 60;
   const max = Math.max(min / 60, Number(s.sessionMaxMin) || 3) * 60;
-  return { sessionMinSec: min, sessionMaxSec: max };
+  return { sessionMinSec: min, sessionMaxSec: max, completed: session?.subject==='en'?session.blocks:session?.tasks||0 };
 }
 
 function adaptSummary() {
@@ -510,12 +521,12 @@ function registerIpc() {
     adapt: adaptState('ru'),
     settings: Object.assign(sessionWindow(), { difficulty: store.settings.difficulty, vacationPrice: store.settings.vacationPrice, childName: store.settings.childName, vacationsLeftToday: Math.max(0, store.settings.vacationsPerDay - store.vacationsToday()) }),
   }));
-  ipcMain.handle('practice:next', (event)=>{
+  ipcMain.handle('practice:next', (event,options)=>{
     if(event.sender!==sessionWin?.webContents||session?.subject!=='ru')throw Error('Нет занятия');
     const p=store.profile,state=practice.ensure(p);
     core.migrate(p,content);
     if(session.pending)return session.pending;
-    const kind=practice.slot(state);
+    const kind=options?.fallback?'commas':practice.slot(state);
     if(kind==='edit')return {mode:'edit'};
     if(kind==='commas')session.pending=practice.punctuationTask(state,p.ruSeen);
     else session.pending=practice.plan(state,Date.now(),p.ruSeen).find(t=>
@@ -643,6 +654,7 @@ function registerIpc() {
     p.coins += coins; p.total += coins;
     const r = english.applyResult(enBank, p.en, patch, Date.now());
     p.en = r.pen;
+    if(patch.words?.length||patch.phonics||patch.intercept!=null||patch.note)session.blocks++;
     session.coins += coins;
     (patch.words || []).forEach((x) => { session.words++; if (x.ok) session.wordsOk++; });
     if (patch.intercept) session.intercept = true;
@@ -671,23 +683,25 @@ function registerIpc() {
     if(!watch.active||_e.sender!==sessionWin?.webContents)throw Error('Занятие уже закрыто');
     const p = store.profile;
     session.solved = !!solved;
-    session.minutes = Math.max(1, Math.round(watch.elapsed / 60000));
+    const timing=activity.finish();
+    session.minutes = Math.max(1, Math.round(timing.seconds / 60));
     p.sessions++;
     p.queue = english.advanceQueue(p.queue, new Date());
     const acc = session.items.length ? Math.round((session.items.reduce((a, b) => a + b, 0) / session.items.length) * 100) : null;
     session.acc = acc;
-    session.seconds = Math.round(watch.elapsed / 1000);
+    session.seconds = timing.seconds;
     if (session.completedPractice) session.writing = { total: session.completedPractice, first: session.practiceFirst };
     session.level = adaptState(session.subject).level;
     session.levelMax = adaptive.maxLevel(session.subject);
-    const entry = { day: dayKey(new Date()), subject: session.subject, minutes: session.minutes, seconds: session.seconds, found: session.found, total: session.total, coins: session.coins, tasks: session.tasks, acc, answers: session.items.length, level: session.level };
+    const entry = { ...timing, completed: sessionWindow().completed, day: dayKey(new Date()), subject: session.subject, minutes: session.minutes, seconds: session.seconds, found: session.found, total: session.total, coins: session.coins, tasks: session.tasks, acc, answers: session.items.length, level: session.level };
     if (session.subject === 'en') {
       Object.assign(entry, { words: session.words, wordsOk: session.wordsOk });
       p.en = english.applyResult(enBank, p.en, { sessionEnd: true }, Date.now()).pen;
     }
     if(session.dictationScores)entry.dictationScores=session.dictationScores;
     if (session.writing) entry.writing = session.writing;
-    entry.interrupted = entry.seconds > Math.max(600, sessionWindow().sessionMaxSec + 120);
+    entry.interrupted=false;
+    log('Время занятия · '+entry.subject+' · выполнено '+entry.completed+' · ожидание '+timing.waitSeconds+' с · работа '+timing.seconds+' с · паузы '+timing.idleSeconds+' с');
     p.log = (p.log || []).concat([entry]).slice(-200);
     store.saveProfile();
     log(`Занятие окончено (${session.subject}): дел ${session.tasks}, улик ${session.found} из ${session.total}${session.subject === 'en' ? `, слов ${session.wordsOk} из ${session.words}` : ''}`);

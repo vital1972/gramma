@@ -96,6 +96,8 @@ class Store {
     this.settingsFile = path.join(dir, 'settings.json');
     this.profileFile = path.join(dir, 'progress.json');
     this.settings = readJson(this.settingsFile, SETTINGS_DEFAULTS);
+    this.settings.sessionMinMin=Math.max(2,Number(this.settings.sessionMinMin)||2);
+    this.settings.sessionMaxMin=Math.max(this.settings.sessionMinMin,Number(this.settings.sessionMaxMin)||3);
     this.profile = readJson(this.profileFile, PROFILE_DEFAULTS);
   }
 
@@ -116,8 +118,8 @@ class Store {
       clean[k] = round === false ? v : Math.round(v);
     };
     clamp('maxTasks', 1, 5);
-    clamp('sessionMinMin', 1, 10, false);
-    clamp('sessionMaxMin', 1, 15, false);
+    clamp('sessionMinMin', 2, 10, false);
+    clamp('sessionMaxMin', 2, 15, false);
     clamp('difficulty', 0.6, 1.8, false);
     if (clean.difficulty != null) clean.difficulty = Math.round(clean.difficulty * 10) / 10;
     clamp('enMaxTasks', 1, 5);

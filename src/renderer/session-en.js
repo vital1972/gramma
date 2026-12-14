@@ -20,7 +20,7 @@
   const maxSec = cfg.sessionMaxSec || 180;
   const plan = EN.planSession(bank, pen, { now: data.now, newWords: cfg.newWords, maxWords: L().review });
   const ch = plan.chapter;
-  const S = { coins: 0, clean: true, notes: 0, found: 0, total: 0, arrest: null, started: api.clock(), words: 0, wordsOk: 0, asked: [], extras: 0 };
+  const S = { coins: 0, clean: true, notes: 0, found: 0, total: 0, arrest: null, started: 0, completed: cfg.completed||0, words: 0, wordsOk: 0, asked: [], extras: 0 };
   const elapsed = () => (api.clock() - S.started) / 1000;
   // Ответы (1 — верно с первого раза, 0 — нет) и время шага уходят в main: там хранится уровень.
   async function report(items, key, sec) {
@@ -28,7 +28,7 @@
     adapt = AD.ensure(r.state, 'en');
     return r;
   }
-  const fits = (key) => AD.shouldContinue({ elapsed: elapsed(), est: AD.estTime(adapt, key), minSec, maxSec, tasks: S.notes + S.extras });
+  const fits = (key) => AD.shouldContinue({ elapsed: elapsed(), est: AD.estTime(adapt, key), minSec, maxSec, tasks: S.completed });
   const W = (w) => bank.words[w];
 
   // ---------- голос ----------
@@ -84,12 +84,14 @@
   function toast(msg, cls) { const el = $('toast'); if (!el) return; el.className = 'toast ' + (cls || ''); el.textContent = msg; }
   async function save(patch) {
     const r = await api.invoke('en:save', patch);
+    if(patch.words?.length||patch.phonics||patch.intercept!=null||patch.note)S.completed++;
     pen = r.pen;
     profile = r.profile;
     if (r.arrest) S.arrest = r.arrest;
     return r;
   }
   function next() {
+    if(S.completed>=3 && elapsed()>=maxSec)return result();
     stepIdx++;
     const s = STEPS[stepIdx];
     if (s === 'phonics') return phonics();
@@ -105,7 +107,7 @@
   function extraOrResult() {
     const wordsKey = 'en:word';
     const canWords = EN.extraWords(bank, pen, S.asked, 1).length > 0;
-    const wordsFit = canWords && fits(wordsKey) && AD.shouldContinue({ elapsed: elapsed(), est: AD.estTime(adapt, wordsKey) * 3, minSec, maxSec, tasks: S.notes + S.extras });
+    const wordsFit = canWords && fits(wordsKey) && AD.shouldContinue({ elapsed: elapsed(), est: AD.estTime(adapt, wordsKey) * 3, minSec, maxSec, tasks: S.completed });
     const noteFit = !!extraRule() && fits('en:drill');
     const preferNote = S.extras % 2 === 0;
     let step = null;
@@ -509,6 +511,7 @@
 
   // ---------- итог ----------
   async function result() {
+    api.finishClock();
     stepIdx = STEPS.length;
     if (S.clean && S.notes) {
       S.coins += 20;

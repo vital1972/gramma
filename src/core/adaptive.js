@@ -9,7 +9,7 @@
   const MIN_ITEMS = 6; // столько ответов нужно на текущем уровне, прежде чем его менять
   const WINDOW = 20; // точность считается по последним ответам
   const KEEP_ITEMS = 40;
-  const TASK_CAP = 12; // страховка: больше дел за занятие не даём
+  const TASK_CAP = 12; // после минимума времени завершаем даже при быстрых ответах
   const DIFF_MIN = 0.6; // границы коэффициента сложности в настройках
   const DIFF_MAX = 1.8;
   const TARGET_STEP = 0.08; // на сколько сдвигается коридор точности на каждые +1 к коэффициенту
@@ -141,9 +141,10 @@
   // Давать ли ещё одно задание. elapsed и est — в секундах.
   // До нижней границы продолжаем всегда; дальше — только если задание успеет закончиться до верхней.
   function shouldContinue({ elapsed, est, minSec, maxSec, tasks }) {
-    if ((tasks || 0) >= TASK_CAP) return false;
+    if ((tasks || 0) < 3 || elapsed < minSec) return true;
+    if (tasks >= TASK_CAP) return false;
     if (elapsed >= maxSec) return false;
-    if (elapsed < minSec) return true;
+
     return elapsed + est <= maxSec;
   }
 
@@ -151,6 +152,8 @@
   // не влезает — его короткая версия (short), и только в крайнем случае одна короткая записка.
   // null — занятие пора заканчивать.
   function nextRuKind(state, { elapsed, minSec, maxSec, tasks, difficulty }) {
+    const needsThird = tasks < 3;
+    tasks = Math.max(3,tasks);
     const level = levelOf('ru', effectiveLevel(state, 'ru', difficulty));
     const kind = level.parts.join('+');
     const short = level.short && level.short !== kind ? level.short : (kind !== 'drill' ? 'drill' : null);
@@ -165,7 +168,7 @@
     }
     if (short && shouldContinue({ elapsed, est: estTime(state, 'ru:' + short), minSec, maxSec, tasks })) return short;
     if (kind !== 'drill' && shouldContinue({ elapsed, est: estTime(state, 'ru:drill'), minSec, maxSec, tasks })) return 'drill';
-    return null;
+    return needsThird ? 'drill' : null;
   }
 
   // Вступление к делу без фраз про число ошибок: их число меняется вместе с уровнем.
