@@ -113,6 +113,12 @@ window.runPractice = function(task, {card, esc, api, done}) {
       '<div class="edit"><input aria-label="Твой ответ" id="ruInput" maxlength="240" autocomplete="off" spellcheck="false" placeholder="Напиши здесь"></div>' +
       '<div class="actions"><button class="btn-ghost" id="giveUp">Разобрать вместе</button><button class="btn-main" id="sendRu">Готово</button></div>');
     const input = $('ruInput');
+    const hint=document.createElement('div');
+    hint.id='manualEntry';
+    hint.className='toast';
+    hint.setAttribute('role','status');
+    input.parentElement.after(hint);
+    input.addEventListener('input',()=>{hint.textContent='';});
     $('instruction').textContent = grammar ? task.ask : (audio ? 'Послушай и запиши.' : 'Запиши по памяти.') +
       (task.punctuation?' Проверь написание слов и поставь запятые.':' Проверяем написание слов.')+' Точку, регистр и разницу е/ё не учитываем.';
     if (audio) {

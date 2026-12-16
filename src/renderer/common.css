@@ -27,3 +27,5 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .toast { min-height: 24px; font-size: 14px; }
 .toast.good { color: #7fd39a; } .toast.warn { color: #f1b170; } .toast.bad { color: #f19389; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+#card { user-select: none; -webkit-user-select: none; }
+#card input, #card textarea { user-select: text; -webkit-user-select: text; }
