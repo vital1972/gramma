@@ -43,6 +43,7 @@
     }
     if (!$('lock').hidden) { $('pinIn').focus(); return; }
     fill();
+    window.schoolPanel(api,state.school);
   }
 
   function fill() {

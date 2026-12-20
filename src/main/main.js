@@ -108,6 +108,7 @@ let phoneWin = null;
 let sessionWin = null;
 let settingsWin = null;
 let allowSessionClose = false;
+const school=require('./school');
 const {Activity}=require('./activity');
 let activity;
 let session = null; // итоги текущего занятия
@@ -212,6 +213,9 @@ function openSessionWindow(subject) {
   allowSessionClose = false;
   activity=new Activity();
   session.blocks=0;
+  session.schoolStart=school.weeks()[0].start;
+  const homework=store.profile.school?.[session.schoolStart];
+  session.schoolTopics=homework?.[subj]||[];
   watch.start();
   buildTray();
   if(settingsWin)settingsWin.webContents.send('settings:changed');
@@ -538,12 +542,20 @@ function registerIpc() {
   });
 
   ipcMain.handle('session:data', () => ({
+    school:session.schoolTopics.length>0,
     mixed: !!store.settings.ruPractice && session?.subject==='ru',
     content,
     profile: publicProfile(),
     adapt: adaptState('ru'),
     settings: Object.assign(sessionWindow(), { difficulty: store.settings.difficulty, vacationPrice: store.settings.vacationPrice, childName: store.settings.childName, vacationsLeftToday: Math.max(0, store.settings.vacationsPerDay - store.vacationsToday()) }),
   }));
+  ipcMain.handle('school:next',event=>{
+    if(!watch.active||event.sender!==sessionWin?.webContents)throw Error('Нет занятия');
+    if(!session.schoolTopics.length||session.schoolDone)return null;
+    const t=school.next(store.profile,content,enBank,session);
+    if(t&&session.subject==='ru'&&t.mode!=='edit')session.pending=t;
+    return t;
+  });
   ipcMain.handle('practice:next', (event,options)=>{
     if(event.sender!==sessionWin?.webContents||session?.subject!=='ru')throw Error('Нет занятия');
     const p=store.profile,state=practice.ensure(p);
@@ -573,6 +585,7 @@ function registerIpc() {
     const result = practice.record(practice.ensure(p), task, attempts, mode, Date.now(),
       { session: session.started, firstMs, seconds, plays, position: session.tasks + 1 });
     curriculum.note(state,task.mode==='grammar'||task.mode==='commas'?task.mode:'writing',task.rule,task.word,result.stage===0,task.answer);
+    if(session.schoolPending===task)school.complete(p,session);
     session.pending=null;
     state.mix=(state.mix||0)+1;
     const points=n=>n===0?15:n>0?10:0;
@@ -619,6 +632,7 @@ function registerIpc() {
     // Итог одного дела: { caseTitle, drillRule, coins, found, total, falseHits, statsAfter, reviewRules, clean }
     const p = store.profile;
     p.coins += r.coins; p.total += r.coins;
+    if(session.schoolPending?.mode==='edit'&&session.schoolPending.text===r.sourceText)school.complete(p,session);
     if (r.clean) p.cleanCases++;
     p.stats = r.statsAfter || p.stats;
     if(store.settings.ruPractice){const state=practice.ensure(p);state.mix=(state.mix||0)+1;}
@@ -658,6 +672,7 @@ function registerIpc() {
   });
   // ---------- английское занятие ----------
   ipcMain.handle('en:data', () => ({
+    school:session.schoolTopics.length>0,
     bank: enBank,
     pen: english.ensure(store.profile.en),
     profile: publicProfile(),
@@ -677,7 +692,16 @@ function registerIpc() {
     p.coins += coins; p.total += coins;
     const r = english.applyResult(enBank, p.en, patch, Date.now());
     p.en = r.pen;
-    if(patch.words?.length||patch.phonics||patch.intercept!=null||patch.note)session.blocks++;
+    const hw=session.schoolPending;
+    if(hw?.mode==='quiz'&&patch.quiz){
+      const stats=(p.schoolStats||={})[hw.idTopic]||={total:0,correct:0};
+      stats.total++;
+      if(patch.quiz.answer===hw.answer)stats.correct++;
+      school.complete(p,session);
+    }
+    if(hw&&((hw.mode==='note'&&patch.note&&patch.drillRule===hw.rule)||
+      (hw.mode==='vocabulary'&&patch.words?.length)))school.complete(p,session);
+    if(patch.words?.length||patch.phonics||patch.intercept!=null||patch.note||patch.quiz)session.blocks++;
     session.coins += coins;
     (patch.words || []).forEach((x) => { session.words++; if (x.ok) session.wordsOk++; });
     if (patch.intercept) session.intercept = true;
@@ -742,6 +766,7 @@ function registerIpc() {
   // Окно настроек. Всё, что меняет настройки, требует PIN.
   ipcMain.handle('settings:state', (event) => ({
     pilot: PILOT, update: updateSnapshot(),
+    school:unlocked&&event.sender===settingsWin?.webContents?school.view(store.profile,content,enBank):null,
     automation: unlocked&&event.sender===settingsWin?.webContents?automation?.info():null,
     practice: unlocked && event.sender === settingsWin?.webContents ? practice.ensure(store.profile) : null,
     unlocked: unlocked || !store.hasPin(), settings: store.publicSettings(), profile: publicProfile(), inSession: watch.active,
@@ -750,6 +775,12 @@ function registerIpc() {
   }));
   ipcMain.handle('settings:unlock', (_e, pin) => (unlocked = store.checkPin(pin)));
   const guard = (fn) => (...a) => { if (!(unlocked || !store.hasPin())) throw new Error('Нужен PIN'); return fn(...a); };
+  ipcMain.handle('settings:school',guard((event,input)=>{
+    if(!unlocked||event.sender!==settingsWin?.webContents)throw Error('Нужен PIN');
+    school.save(store.profile,content,enBank,input);
+    store.saveProfile();
+    return true;
+  }));
   ipcMain.handle('practice:words', guard((event, {word, rule, remove}) => {
     if (event.sender !== settingsWin?.webContents || watch.active) throw Error('Дождитесь окончания занятия.');
     const state = practice.ensure(store.profile);

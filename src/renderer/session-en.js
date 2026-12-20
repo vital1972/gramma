@@ -72,11 +72,10 @@
   let stepIdx = 0;
 
   function card(title, html) {
-    const bars = STEPS.map((_, i) => `<i class="${i < stepIdx ? 'done' : i === stepIdx ? 'on' : ''}"></i>`).join('');
     $('card').innerHTML = `
       <div class="head"><div class="t"><span class="eyebrow">Интерпол · ${esc(ch.city)} ${esc(ch.mark || '')}</span><h2>${esc(title)}</h2></div>
-        <div class="pills"><span class="pill ip">${Math.min(stepIdx + 1, STEPS.length)} из ${STEPS.length}</span><span class="pill" id="coins">${S.coins} коинов</span></div></div>
-      <div class="steps">${bars}</div>${html}`;
+        <div class="pills">${homework?'<span class="pill ip">Тема недели</span>':''}<span class="pill" id="coins">${S.coins} коинов</span></div></div>
+      ${html}`;
     window.scrollTo(0, 0);
   }
   const det = (html, ava, ip) => `<div class="det"><div class="ava ${ip ? 'ip' : ''}">${ava || '🕵️'}</div><div class="say">${html}</div></div>`;
@@ -84,13 +83,57 @@
   function toast(msg, cls) { const el = $('toast'); if (!el) return; el.className = 'toast ' + (cls || ''); el.textContent = msg; }
   async function save(patch) {
     const r = await api.invoke('en:save', patch);
-    if(patch.words?.length||patch.phonics||patch.intercept!=null||patch.note)S.completed++;
+    if(patch.words?.length||patch.phonics||patch.intercept!=null||patch.note||patch.quiz)S.completed++;
     pen = r.pen;
     profile = r.profile;
     if (r.arrest) S.arrest = r.arrest;
     return r;
   }
+  let homework=false;
+  async function homeworkStep(){
+    const t=fits('en:drill')?await api.invoke('school:next'):null;
+    homework=!!t;
+    if(!t){
+      if(S.completed&&!fits('en:drill'))return result();
+      return start();
+    }
+    if(t.mode==='quiz'){
+      const opened=api.clock();
+      card(t.label,det(esc(t.text))+'<div class="opts" id="quiz"></div><div id="feedback" aria-live="polite"></div><div class="actions"><button id="go" class="btn-ip" hidden>Дальше</button></div>');
+      for(const answer of shuffle([...t.options])){
+        const b=document.createElement('button');
+        b.className='opt';b.textContent=answer;
+        $('quiz').append(b);
+        b.onclick=async()=>{
+          for(const btn of $('quiz').children)btn.disabled=true;
+          const ok=answer===t.answer,coins=ok?5:0;
+          if(!ok)S.clean=false;
+          S.coins+=coins;coinsShown();
+          $('feedback').textContent=(ok?'Верно! ':'Правильный ответ — ')+(t.text.includes('___')?t.text.replace('___',t.answer):t.answer+'.')+' '+t.hint;
+          await save({coins,quiz:{answer}});
+          await report([ok?1:0],'en:drill',(api.clock()-opened)/1000);
+          $('go').onclick=next;$('go').hidden=false;
+        };
+      }
+      return;
+    }
+    if(t.mode==='vocabulary'){
+      plan.fresh=plan.fresh.filter(w=>!t.words.includes(w));
+      for(let i=wordItems.length-1;i>=0;i--)if(t.words.includes(wordItems[i].w))wordItems.splice(i,1);
+      if(!wordItems.length&&STEPS[0]==='words')STEPS.shift();
+      const show=i=>{
+        if(i>=t.words.length)return listen(t.words.map(w=>({w,mode:reviewMode(w)})),0,[],true);
+        const w=t.words[i];
+        card('Слова недели',det(esc(w)+' — '+esc(W(w).ru),'📚')+'<div class="actions"><button id="go" class="btn-ip">Запомнил</button></div>');
+        say(w,true);
+        $('go').onclick=()=>show(i+1);
+      };
+      return show(0);
+    }
+    return note(t.text,null,t.rule,true);
+  }
   function next() {
+    if(homework)return homeworkStep();
     if(S.completed>=3 && elapsed()>=maxSec)return result();
     stepIdx++;
     const s = STEPS[stepIdx];
@@ -166,7 +209,7 @@
       ${plan.firstEver ? det(`Сегодня ищем <b>${esc(villain)}</b>. ${esc((bank.rules[ch.rule] || {}).name ? 'Он путает правило «' + bank.rules[ch.rule].name + '»' : '')}, по этой ошибке мы его и вычислим.`) : ''}
       ${noVoice}
       <div class="actions"><span></span><button class="btn-ip" id="go">Приступить, агент!</button></div>`);
-    $('go').onclick = () => { say("Let's go, agent!"); start(); };
+    $('go').onclick = () => { say("Let's go, agent!"); if(data.school)homeworkStep();else start(); };
     $('go').focus();
   }
 
@@ -214,7 +257,7 @@
     if (wordReversed()) {
       const askR = extra && i === 0 ? 'Проверим картотеку: банда снова говорит знакомыми словами. ' : '';
       card('Обратный радиоперехват', `
-        ${det(`${askR}На картинке и в переводе — слово. Выбери, как оно по-английски. <span style="color:var(--ink-dim)">(${i + 1} из ${items.length})</span>`, '🔄')}
+        ${det(`${askR}На картинке и в переводе — слово. Выбери, как оно по-английски.`, '🔄')}
         <div class="word-card"><span class="e">${W(w).e}</span><div><div class="w">${esc(W(w).ru)}</div><div class="r">выберите английское слово</div></div></div>
         <div class="opts" id="revopts">${opts.map((k) => `<button class="opt" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
         <div class="toast" id="toast"></div>`);
@@ -243,7 +286,7 @@
     const ask = extra && i === 0 ? 'Проверим картотеку: банда снова говорит знакомыми словами. ' : '';
     const q = mode === 'hear' ? 'Бандиты говорят по рации. Что они назвали?' : 'На записке бандита слово. Что оно значит?';
     card(mode === 'hear' ? 'Радиоперехват' : 'Слово из записки', `
-      ${det(`${ask}${q} <span style="color:var(--ink-dim)">(${i + 1} из ${items.length})</span>`, mode === 'hear' ? '📻' : '📝')}
+      ${det(`${ask}${q}`, mode === 'hear' ? '📻' : '📝')}
       ${mode === 'hear'
         ? '<button class="btn-ip big-play" id="play">🔊 Слушать</button>'
         : `<div class="read-word">${esc(w)}${hasVoice ? ' <button class="btn-ghost" id="play">🔊</button>' : ''}</div>`}
@@ -376,7 +419,7 @@
     const showCount = lv.showCount || (drillRule && !extra);
     const villain = (bank.rules[drillRule || errs[0].rule] || {}).villain || 'бандит';
     const find = showCount ? `Найди ${errs.length === 1 ? 'ошибку' : `все ошибки (${errs.length})`}` : 'Сколько там ошибок, не скажу. Найди все';
-    card(extra ? `Новая записка: ${villain}` : drillRule ? `Ещё одна записка: ${villain}` : 'Записка бандита', `
+    card(homework ? 'Тема недели · '+bank.rules[drillRule].name : extra ? `Новая записка: ${villain}` : drillRule ? `Ещё одна записка: ${villain}` : 'Записка бандита', `
       ${det(extra
         ? `Интерпол перехватил ещё одну записку. Её написал <b>${esc(villain)}</b>. ${find}: нажми на неправильное слово.`
         : drillRule
@@ -504,7 +547,7 @@
       $('go').disabled = true;
       await report([], 'en:review', (api.clock() - opened) / 1000);
       const d = EN.pickDrill(bank, pen, rule);
-      if (d && fits('en:drill')) note(d.text, null, rule);
+      if (!homework && d && fits('en:drill')) note(d.text, null, rule);
       else next();
     };
   }

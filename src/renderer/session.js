@@ -279,6 +279,11 @@
   }
   async function nextTask(missedRules,skipPractice=false) {
     const t=elapsed();
+    if(data.school&&!skipPractice&&AD.shouldContinue({elapsed:t,est:18,minSec,maxSec,tasks:S.n})){
+      const hw=await api.invoke('school:next');
+      if(hw)return hw.mode==='edit'?showIntro(hw):practiceStep(hw);
+      data.school=false;
+    }
     if(data.mixed&&!skipPractice){
       if(!AD.shouldContinue({elapsed:t,est:18,minSec,maxSec,tasks:S.n}))
         return showResult(!S.missedRules.length&&S.writing.every(x=>x===0));

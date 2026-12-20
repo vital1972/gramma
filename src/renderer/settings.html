@@ -65,6 +65,15 @@
       </section>
 
       <section>
+        <h2>Темы недели</h2>
+        <div class="row"><label class="field">Неделя занятий<select id="schoolWeek"></select></label><span class="sub" id="schoolCount"></span></div>
+        <p class="help">Выберите темы домашнего задания. Первое упражнение каждого занятия будет по одной из них. Темы чередуются. Затем идёт обычный план. Если задания по выбранным темам закончились, сразу начнётся обычный план. Дни и порядок предметов задаются в разделе «Предметы».</p>
+        <details><summary>Русский язык</summary><div id="school-ru" class="grid" style="margin-top:12px"></div></details>
+        <details><summary>Английский язык</summary><div id="school-en" class="grid" style="margin-top:12px"></div></details>
+        <div class="row"><button id="schoolSave" class="btn-main">Сохранить</button><button id="schoolClear" class="btn-ghost">Снять выбор</button></div>
+        <div class="sub" role="status" id="schoolMsg"></div>
+      </section>
+      <section>
         <h2>Отчёт</h2>
         <div class="stats" id="stats"></div>
         <div><div class="help" style="margin-bottom:6px">Правила (красные — даются чаще)</div><div class="files" id="chips"></div></div>
@@ -238,6 +247,7 @@
 <script src="../core/content.js"></script>
 <script src="../core/practice.js"></script>
 <script src="practice-panel.js"></script>
+<script src="school.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>
